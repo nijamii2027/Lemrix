@@ -131,7 +131,7 @@ window.LemrixPaperTexture = function (scene) {
     const largeMap=pixels(map), fingersMap=pixels(detail);
     const cell=5, dim=detail.naturalHeight;
     let width,height,ratio,cols,rows,baseX,baseY,dx,dy,edge;
-    let source,target,result,geometryKey;
+    let source,target,result,geometryKey,previousDirty=null;
     function prepare(image,b) {
       ratio=Math.min(devicePixelRatio||1,1.25,1024/b.w,980/b.h);
       width=element.width=Math.round(b.w*ratio);height=element.height=Math.round(b.h*ratio);
@@ -139,6 +139,7 @@ window.LemrixPaperTexture = function (scene) {
       source=new Uint32Array(ctx.getImageData(0,0,width,height).data.buffer);
       target=ctx.createImageData(width,height);
       result=new Uint32Array(target.data.buffer);
+      previousDirty=null;
       const key=[width,height,b.x,b.y,b.r].join('/');
       if(geometryKey===key)return true;
       geometryKey=key;
@@ -182,11 +183,13 @@ window.LemrixPaperTexture = function (scene) {
       for(let k=0;k<dx.length;k++){dx[k]=baseX[k]*amount;dy[k]=baseY[k]*amount;}
       patches.forEach(addFinger);
       result.set(source);
+      let minX=width,minY=height,maxX=0,maxY=0;
       for(let j=0;j<rows-1;j++)for(let i=0;i<cols-1;i++){
         const a=j*cols+i,b=a+1,c=a+cols,d=c+1;
         if(Math.max(Math.abs(dx[a]),Math.abs(dx[b]),Math.abs(dx[c]),Math.abs(dx[d]),
           Math.abs(dy[a]),Math.abs(dy[b]),Math.abs(dy[c]),Math.abs(dy[d]))<.49)continue;
         const x=i*cell, y=j*cell, right=Math.min(cell,width-x), bottom=Math.min(cell,height-y);
+        minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x+right);maxY=Math.max(maxY,y+bottom);
         for(let line=0;line<bottom;line++){
           const t=line/cell;let vx=dx[a]+(dx[c]-dx[a])*t, vy=dy[a]+(dy[c]-dy[a])*t;
           const stepX=(dx[b]+(dx[d]-dx[b])*t-vx)/cell;
@@ -197,9 +200,17 @@ window.LemrixPaperTexture = function (scene) {
           }
         }
       }
-      ctx.putImageData(target,0,0);
+      // Only upload the union of this frame's displaced cells and the previous
+      // frame's cells (which must be restored). Pixel sampling is unchanged.
+      const currentDirty=maxX>minX&&maxY>minY?{minX,minY,maxX,maxY}:null;
+      if(previousDirty){
+        minX=Math.min(minX,previousDirty.minX);minY=Math.min(minY,previousDirty.minY);
+        maxX=Math.max(maxX,previousDirty.maxX);maxY=Math.max(maxY,previousDirty.maxY);
+      }
+      if(maxX>minX&&maxY>minY)ctx.putImageData(target,0,0,minX,minY,maxX-minX,maxY-minY);
+      previousDirty=currentDirty;
     }
-    return {prepare,render,destroy(){baseX=baseY=dx=dy=edge=source=target=result=null;}};
+    return {prepare,render,destroy(){baseX=baseY=dx=dy=edge=source=target=result=previousDirty=null;}};
   }
 
   function prepare(image) {

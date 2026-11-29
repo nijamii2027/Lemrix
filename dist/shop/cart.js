@@ -205,7 +205,7 @@ window.LemrixCart = (() => {
       'Each unavailable item is marked below its name.';
   }
   function open() {
-    byId('cart').hidden=false; render(); loadRewards();
+    byId('cart').hidden=false; refresh(); loadRewards();
     byId('cart-opener').setAttribute('aria-current','page');
     document.title='Your cart · Lemrix TCG';
   }

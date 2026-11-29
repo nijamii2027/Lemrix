@@ -53,6 +53,7 @@ window.LemrixPaper = function (scene) {
     return contactField;
   }
   let width, height, centerY, radius, active = false, lastScale = -1;
+  let rimRows=[];
 
   let warmSize = '', ready = false, usingTexture = false, lastPressure = -1, destroyed = false;
   function capturePrint() {
@@ -75,6 +76,10 @@ window.LemrixPaper = function (scene) {
     width = w;
     height = h;
     centerY = y;
+    rimRows=Array.from({length:25},(_,i)=>{
+      const y=height*i/24,dy=(y-centerY)/height;
+      return {y,dy,envelope:Math.exp(-dy*dy*10),label:y.toFixed(2)};
+    });
     radius = Math.min(w * .8, h * .88, 665);
     texture.measure(w,h,x,y,radius);
     pads.forEach(pad => {pad.style.width=pad.style.height=(radius*2)+'px';});
@@ -137,17 +142,14 @@ window.LemrixPaper = function (scene) {
       rim.style.opacity = '0';
       return;
     }
-    const rows = 24, outer = [], inner = [], points = [];
-    for (let i = 0; i <= rows; i++) {
-      const y = height * i / rows;
-      const dy = (y - centerY) / height;
-      const envelope = Math.exp(-dy * dy * 10);
+    const outer = [], inner = [], points = [];
+    for (const {dy,envelope,label} of rimRows) {
       const ripple = .5 + .5 * Math.cos(14 * dy + travel * 2.65);
       const x = lift * (.04 + envelope * (.27 + .57 * ripple));
       const foldWidth = lift * (.06 + envelope * (.25 + .78 * (1 - ripple)));
-      outer.push(x.toFixed(2) + ',' + y.toFixed(2));
-      inner.push((x + foldWidth).toFixed(2) + ',' + y.toFixed(2));
-      points.push(x.toFixed(2) + 'px ' + y.toFixed(2) + 'px');
+      outer.push(x.toFixed(2) + ',' + label);
+      inner.push((x + foldWidth).toFixed(2) + ',' + label);
+      points.push(x.toFixed(2) + 'px ' + label + 'px');
     }
     scene.style.clipPath = 'polygon(' + points.join(',') + ', 100% 100%, 100% 0)';
     lip.setAttribute('d', 'M' + outer.join(' L') + ' L' + inner.reverse().join(' L') + ' Z');

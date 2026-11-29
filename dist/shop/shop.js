@@ -138,17 +138,19 @@ function selectProduct(item, list = filteredProducts()) {
   }
   for (const [id,slot] of slots) {
     const index = indices.get(id) ?? -1;
-    slot.hidden = index < 0;
+    if(slot.hidden !== (index < 0))slot.hidden = index < 0;
     if (index < 0) continue;
     const product = list[index];
     let distance = index - activeIndex;
     if (distance > list.length / 2) distance -= list.length;
     if (distance < -list.length / 2) distance += list.length;
     const place = Math.max(-2, Math.min(2, distance));
-    slot.dataset.pos = String(place);
-    slot.inert = Math.abs(place) > 1;
-    slot.tabIndex = place === 0 ? 0 : -1;
-    slot.setAttribute('aria-label', (window.shopEditor?.active ? 'Edit photos for ' : place === 0 ? 'View ' : 'Show ') + product.name);
+    const pos=String(place), inert=Math.abs(place)>1, tabIndex=place===0?0:-1;
+    const label=(window.shopEditor?.active ? 'Edit photos for ' : place === 0 ? 'View ' : 'Show ') + product.name;
+    if(slot.dataset.pos!==pos)slot.dataset.pos=pos;
+    if(slot.inert!==inert)slot.inert=inert;
+    if(slot.tabIndex!==tabIndex)slot.tabIndex=tabIndex;
+    if(slot.getAttribute('aria-label')!==label)slot.setAttribute('aria-label',label);
   }
   byId('featured-title').textContent = item.name;
   byId('featured-format').textContent = itemFormat(item);
@@ -631,7 +633,7 @@ function renderRoute(event) {
     byId('back-link').href='#catalogue';
     byId('back-link').setAttribute('aria-label','Back to collection');
     byId('back-link').title='Back to collection';
-    cart.open(); cart.refresh();
+    cart.open();
     if (event) refreshStock();
     if(event) { window.scrollTo(0,0); byId('cart-title').focus({preventScroll:true}); }
     return;

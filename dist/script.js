@@ -78,14 +78,19 @@
     const paper = window.LemrixPaper && window.LemrixPaperTexture ? window.LemrixPaper(studio) : null;
     const drawRunner = window.LemrixClimb?.create(runner);
     let destination = -1, w, h, size, home, seat, landing, art, photoW, photoH;
+    let scrollGeometry=null;
+    function readScrollGeometry(){
+      const page=document.scrollingElement || document.documentElement;
+      scrollGeometry={maxScroll:page.scrollHeight-page.clientHeight,storyTop:story.offsetTop};
+    }
     let lastPose = -1, lastGrip = -1, lastBlur = -1, runnerTime = 0, displayedCover = -1;
     let scrollDepth = 0, lastReveal = -1, nightDepth = 0;
     let lastNightView = false, lastNightDepth = -1, lastNightCover = -1, lastNav = null, screenHeight = 0;
     let idleTime=0, idleAtLift=0, watchTime=0;
     const sleepLoop=select('.sleep-loop'), watchLoop=select('.watch-loop');
     const visited = [actor,hero,idle,crt,watcher,flat,smoke,...puffs,skid,studio,about,hand,runner,copy,shadow,heroCopy];
-    const visible = (el, show) => {el.style.visibility = show ? 'visible':'hidden';};
-    const move = (el,x,y,extra='') => {el.style.transform = 'translate3d('+x+'px,'+y+'px,0) '+extra;};
+    const visible = (el, show) => {const value=show?'visible':'hidden';if(el.style.visibility!==value)el.style.visibility=value;};
+    const move = (el,x,y,extra='') => {const value='translate3d('+x+'px,'+y+'px,0) '+extra;if(el.style.transform!==value)el.style.transform=value;};
     // Crop only the displayed tile. Moving the full, scaled atlas as a CSS
     // background otherwise repaints millions of transparent pixels per pose.
     const sheets=new Map([[sleepLoop,'assets/sleep-poses.webp'],[watchLoop,'assets/watcher-poses.webp'],[actor,'assets/cinema.webp']]);
@@ -141,6 +146,7 @@
     }
     function measure() {
       w=stage.clientWidth;h=stage.clientHeight;size=idle.offsetWidth;
+      readScrollGeometry();
 
       home=box(idle);art=box(select('.tv-artwork'));
       const screen=box(crt), end=box(watcher);
@@ -282,11 +288,14 @@
     const sectionAt=q=>q<.22?0:q<1.78?1:q<3.32?2:3;
     function selectDestination(instant=false) {
       if(!h)return;
-      const page=document.scrollingElement || document.documentElement;
-      const maxScroll=page.scrollHeight-page.clientHeight;
-      const remaining=maxScroll-window.scrollY;
-      scrollDepth=(window.scrollY-story.offsetTop)/h;
-      const endDepth=(maxScroll-story.offsetTop)/h;
+      // Resize observers invalidate the scroll geometry, so scrolling no longer
+      // forces a layout read after every transformed animation frame.
+      if(!scrollGeometry)readScrollGeometry();
+      const {maxScroll,storyTop}=scrollGeometry;
+      const y=window.scrollY;
+      const remaining=maxScroll-y;
+      scrollDepth=(y-storyTop)/h;
+      const endDepth=(maxScroll-storyTop)/h;
       const index=sectionAt(scrollDepth);
       if(index!==destination){
         if(index>0 && fall.time===0)idleAtLift=Math.floor(idleTime/.068)%120;
@@ -416,6 +425,10 @@
     const onScroll=()=>{goalDirty=true;};
     const resize=window.ResizeObserver && new ResizeObserver(wake);
     resize?.observe(stage);
+    const geometryResize=window.ResizeObserver && new ResizeObserver(()=>{scrollGeometry=null;goalDirty=true;});
+    geometryResize?.observe(story);
+    geometryResize?.observe(document.body);
+    document.fonts?.ready.then(()=>{if(live){scrollGeometry=null;goalDirty=true;}});
     window.addEventListener('scroll',onScroll,{passive:true});
     window.addEventListener('resize',wake);
     window.visualViewport?.addEventListener('resize',wake);
@@ -425,7 +438,7 @@
     document.addEventListener('resume',wake);
     wake();
     return ()=>{
-      live=false;sleep();resize?.disconnect();
+      live=false;sleep();resize?.disconnect();geometryResize?.disconnect();
       window.removeEventListener('scroll',onScroll);
       window.removeEventListener('resize',wake);
       window.visualViewport?.removeEventListener('resize',wake);
