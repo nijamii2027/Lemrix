@@ -76,9 +76,24 @@
 .reward-footer{display:grid;grid-template-columns:minmax(0,1fr) clamp(92px,23%,146px);align-items:end;gap:.5rem;margin-top:.65rem}
 #rewards-dialog .reward-terms{margin:.35rem 0 1rem;font-size:.78rem;padding:0;max-width:52ch}
 .reward-mascot{position:relative;align-self:end;width:100%;height:clamp(59px,12vw,92px);overflow:hidden;pointer-events:none;z-index:1}
-.reward-mascot img{display:block;width:100%;height:auto;transform:translate3d(0,24%,0) scaleX(-1);animation:lem-reward-hop 1.75s infinite cubic-bezier(.42,0,.35,1);animation-play-state:paused}
-#rewards-dialog[open] .reward-mascot img{animation-play-state:running}
-@keyframes lem-reward-hop{0%,45%,100%{transform:translate3d(0,28%,0) scaleX(-1)}22%,72%{transform:translate3d(0,1%,0) scaleX(-1)}}
+.reward-peek{position:absolute;bottom:0;left:0;display:block;width:100%;height:auto;overflow:hidden;transform:none}
+.reward-head-tilt{transform-box:view-box;transform-origin:176px 195px}
+.reward-paw-wave{transform-box:view-box;transform-origin:273px 208px}
+.reward-eye-open{transform-box:fill-box;transform-origin:center}
+.reward-eye-closed{opacity:0}
+/* The body peeks into place once. Subsequent motion is confined to the face and paw. */
+#rewards-dialog[open] .reward-peek{animation:lem-peek-enter .7s .12s cubic-bezier(.2,.75,.27,1) both}
+#rewards-dialog[open] .reward-head-tilt{animation:lem-peek-look 8.2s 1s infinite ease-in-out}
+#rewards-dialog[open] .reward-paw-wave{animation:lem-peek-wave 8.2s 1s infinite ease-in-out}
+#rewards-dialog[open] .reward-eye-open{animation:lem-peek-blink 8.2s 1s infinite linear}
+#rewards-dialog[open] .reward-eye-closed{animation:lem-peek-lid 8.2s 1s infinite linear}
+#rewards-dialog[open] .reward-pupil{animation:lem-peek-gaze 8.2s 1s infinite ease-in-out}
+@keyframes lem-peek-enter{from{transform:translate3d(0,16%,0)}to{transform:none}}
+@keyframes lem-peek-look{0%,18%,32%,69%,100%{transform:rotate(0deg)}24%,28%{transform:rotate(-2.2deg)}49%,59%{transform:rotate(1.4deg)}}
+@keyframes lem-peek-wave{0%,38%,59%,100%{transform:rotate(0deg)}44%,52%{transform:rotate(-13deg)}48%,55%{transform:rotate(-4deg)}}
+@keyframes lem-peek-blink{0%,14%,17%,73%,76%,100%{transform:scaleY(1);opacity:1}15.5%,74.5%{transform:scaleY(.09);opacity:0}}
+@keyframes lem-peek-lid{0%,14.5%,16.5%,73.5%,75.5%,100%{opacity:0}15.5%,74.5%{opacity:1}}
+@keyframes lem-peek-gaze{0%,17%,34%,69%,100%{transform:translateX(0)}24%,28%{transform:translateX(3px)}49%,59%{transform:translateX(-3px)}}
 @media(max-width:420px){.reward-footer{grid-template-columns:minmax(0,1fr) 96px;gap:.25rem}.lem-points-rules{line-height:1.48}}
 
 .cart-lem-points{display:grid;gap:.5rem;border-top:1px solid #d9dce4;padding-top:.8rem;margin:.8rem 0}
@@ -87,5 +102,5 @@
 .points-input-row{display:flex;gap:.7rem;align-items:center}
 #cart-points-input{width:7rem;padding:.55rem;border:1px solid #b4bdcc;border-radius:.45rem;background:white;color:#192038;font:inherit}
 #cart-points-discount{color:#245840}
-@media(prefers-reduced-motion:reduce){.reward-mascot img{animation:none;transform:translate3d(0,12%,0) scaleX(-1)}}
-html[data-motion="reduced"] .reward-mascot img{animation:none;transform:translate3d(0,12%,0) scaleX(-1)}
+@media(prefers-reduced-motion:reduce){#rewards-dialog[open] .reward-mascot svg,#rewards-dialog[open] .reward-mascot svg *{animation:none!important}}
+html[data-motion="reduced"] #rewards-dialog[open] .reward-mascot svg,html[data-motion="reduced"] #rewards-dialog[open] .reward-mascot svg *{animation:none!important}

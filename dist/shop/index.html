@@ -23,7 +23,7 @@
   <script defer src="shop.js?v=2"></script>
   <script defer src="editor.js"></script>
   <link rel="stylesheet" href="editor.css">
-  <link rel="stylesheet" href="collectors.css?v=2">
+  <link rel="stylesheet" href="collectors.css?v=3">
   <link rel="stylesheet" href="logo-peek.css">
 </head>
 <body>
@@ -201,7 +201,56 @@
     </div>
     <div class="reward-footer">
       <p class="reward-terms">Earn on the merchandise you pay for, excluding shipping. Leave at least $1 payable when redeeming. Refunds adjust your points.</p>
-      <div class="reward-mascot" aria-hidden="true"><img src="../links/art/lemrix-trot-still.webp" alt="" width="240" height="232" decoding="async"></div>
+      <div class="reward-mascot" aria-hidden="true">
+        <svg class="reward-peek" viewBox="0 0 340 220" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true">
+          <!-- Same silhouette, eyes and ink as the shop wordmark peek; the limbs and eyes move independently. -->
+          <defs>
+            <linearGradient id="reward-lem-blue" x1="0" y1="0" x2=".8" y2="1">
+              <stop offset="0" stop-color="#b3d7f9"/><stop offset=".55" stop-color="#aacff7"/><stop offset="1" stop-color="#9fc4ec"/>
+            </linearGradient>
+            <clipPath id="reward-eye-a"><path d="M-27.5 0C-13-11 11-10 27.5 0C15.7 9-14.3 11-27.5 0Z"/></clipPath>
+            <clipPath id="reward-eye-b"><path d="M-20 0C-9.6-11 8-10 20 0C11.4 9-10.4 11-20 0Z"/></clipPath>
+          </defs>
+          <g transform="translate(340 0) scale(-1 1)" fill="#aacff7" stroke="#102940" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+            <!-- One planted arm, one small wave. The feet remain below the edge. -->
+            <g transform="translate(-115 0)">
+              <path d="M218 196C195 208 184 224 183 247L174 281H351L341 242C337 225 325 205 307 197Z" fill="url(#reward-lem-blue)"/>
+            </g>
+            <g class="reward-paw-wave">
+              <g transform="translate(-115 0)">
+                <path d="M322 238C343 222 365 213 382 199L396 182C394 174 398 166 404 167C409 157 418 157 423 164C429 159 438 163 438 171C445 172 448 181 443 187L433 200C428 205 423 205 417 203C408 222 397 237 381 250L348 273Z"/>
+                <path d="M411 170L416 181M427 171L429 180" fill="none" stroke-width="4.5"/>
+              </g>
+            </g>
+            <g class="reward-head-tilt">
+              <g transform="translate(-115 0)">
+                <path d="M217 208C183 190 156 171 157 128C159 67 221 10 291 10C349 7 406 52 414 111C424 169 374 221 312 235Q329 251 334 280H189Q198 230 217 208Z" fill="url(#reward-lem-blue)"/>
+                <g transform="translate(267 114) rotate(-21.2)">
+                  <g class="reward-eye-open">
+                    <path d="M-27.5 0C-13-11 11-10 27.5 0C15.7 9-14.3 11-27.5 0Z" fill="#eff6fa" stroke="none"/>
+                    <g clip-path="url(#reward-eye-a)" stroke="none" fill="#102940"><rect class="reward-pupil" x="-5" y="-11" width="12" height="23"/></g>
+                    <path d="M-27.5 0C-13-11 11-10 27.5 0C15.7 9-14.3 11-27.5 0Z" fill="none" stroke-width="6"/>
+                  </g>
+                  <path class="reward-eye-closed" d="M-27.5 1Q0 7 27.5-1" fill="none" stroke-width="5"/>
+                </g>
+                <g transform="translate(369 84) rotate(-22.3)">
+                  <g class="reward-eye-open">
+                    <path d="M-20 0C-9.6-11 8-10 20 0C11.4 9-10.4 11-20 0Z" fill="#eff6fa" stroke="none"/>
+                    <g clip-path="url(#reward-eye-b)" stroke="none" fill="#102940"><rect class="reward-pupil" x="-5" y="-11" width="12" height="23"/></g>
+                    <path d="M-20 0C-9.6-11 8-10 20 0C11.4 9-10.4 11-20 0Z" fill="none" stroke-width="6"/>
+                  </g>
+                  <path class="reward-eye-closed" d="M-20 1Q0 7 20-1" fill="none" stroke-width="5"/>
+                </g>
+                <g fill="#102940" stroke="none"><circle cx="325" cy="118" r="2.8"/><circle cx="343" cy="112" r="2.8"/></g>
+                <path d="M284 149C320 159 371 137 385 116" fill="none" stroke-width="6.8"/>
+              </g>
+            </g>
+            <g transform="translate(-115 0)">
+              <path d="M195 225C185 217 173 220 170 230C158 230 154 240 161 247C154 256 162 265 173 263C179 272 191 268 196 260C206 262 211 250 205 243Z"/>
+            </g>
+          </g>
+        </svg>
+      </div>
     </div>
   </dialog>
   <dialog id="search-dialog" aria-labelledby="search-title">

@@ -12,9 +12,13 @@ for(const phrase of ['$1 spent = 1 Lem Point','50 Lem Points = $1 off','No expir
 assert.equal((markup.match(/<li>/g)||[]).length,6);
 const css=read('dist/shop/collectors.css');
 assert.match(css,/\.reward-mascot\{[^}]*overflow:hidden/);
-assert.match(css,/#rewards-dialog\[open\] \.reward-mascot img\{animation-play-state:running\}/);
-assert.match(css,/@keyframes lem-reward-hop/);
-assert.ok(existsSync(new URL('../dist/links/art/lemrix-trot-still.webp',import.meta.url)));
+assert.match(markup,/<svg class="reward-peek"/);
+for(const part of ['reward-paw-wave','reward-head-tilt','reward-eye-open','reward-eye-closed','reward-pupil'])assert.ok(markup.includes(part),part);
+assert.doesNotMatch(css,/lem-reward-hop/);
+assert.match(css,/#rewards-dialog\[open\] \.reward-peek\{animation:lem-peek-enter[^}]*both\}/);
+assert.doesNotMatch(css,/#rewards-dialog\[open\] \.reward-peek\{[^}]*infinite/);
+for(const name of ['wave','blink','gaze','look'])assert.ok(css.includes('@keyframes lem-peek-'+name),name);
+assert.match(css,/prefers-reduced-motion:reduce/);
 class MockNode {
   constructor(){this.hidden=false;this.open=false;this.textContent='';this.listeners=new Map();}
   addEventListener(event,fn){if(!this.listeners.has(event))this.listeners.set(event,[]);this.listeners.get(event).push(fn);}
@@ -57,4 +61,4 @@ staff=true;server={member:false,points:0,multiplier:1,redemptionEnabled:true};
 await id('nav-rewards').emit('click');
 assert.equal(id('reward-balance').textContent,'Shop staff account');
 assert.equal(id('reward-signin').hidden,true);assert.equal(id('reward-use').hidden,true);
-console.log('Verified Lem Points modal triggers, six visible reward rules, mascot asset, guest sign-in, member redemption and staff view. All changed client scripts parse.');
+console.log('Verified Lem Points modal triggers, six visible reward rules, independent blink/wave/tilt with no looping body bounce, guest sign-in, member redemption and staff view. All changed client scripts parse.');
