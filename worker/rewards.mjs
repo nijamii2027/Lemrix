@@ -88,18 +88,96 @@ async function linkPass(env, owner, wantedCode) {
   }
   reject(503, 'Please try opening your Lem Points balance again.');
 }
-function rewardView(wallet, member) {
-  const orders = Object.values(wallet?.ledger.orders || {});
-  const merchandiseCents = orders.reduce((sum, order) => sum + Math.max(0, (order.subtotal || 0) - (order.refund || 0)), 0);
-  const points = Math.floor(merchandiseCents / 100);
-  return {member, points};
+// The wallet is the single CAS-protected ledger for earnings and redemptions.
+const lemPointsPerDollarOff = 50;
+function rewardMultiplier(env, now = Date.now()) {
+  const local = new Date(now + 10 * 3600000);
+  if (![0,6].includes(local.getUTCDay())) return 1;
+  const saturday = new Date(local.getTime() - (local.getUTCDay() === 0 ? 86400000 : 0)).toISOString().slice(0,10);
+  return String(env.LEM_POINTS_DOUBLE_WEEKENDS || '').split(',').map(x=>x.trim()).includes(saturday) ? 2 : 1;
 }
-async function rewardsRoute(request,env,url) {
+function rewardTotals(ledger) {
+  const earned = Math.floor(Object.values(ledger?.orders || {}).reduce((sum, order) =>
+    sum + Math.max(0, (order.subtotal || 0) - (order.refund || 0)) * (order.multiplier === 2 ? 2 : 1), 0) / 100);
+  let spent = 0, reserved = 0;
+  for (const entry of Object.values(ledger?.redemptions || {})) {
+    if (entry.status === 'held') reserved += entry.points;
+    if (entry.status === 'spent') spent += entry.points - (entry.restored || 0);
+  }
+  return {points:Math.max(0, earned - spent - reserved), reserved};
+}
+function rewardView(wallet, member, env) {
+  const {points, reserved} = rewardTotals(wallet?.ledger);
+  return {member, points, reserved, pointsPerDollarOff:lemPointsPerDollarOff,
+    multiplier:rewardMultiplier(env), redemptionEnabled:checkoutMode(env)==='live'};
+}
+async function changeRewardLedger(env, id, change) {
+  const key = rewardsPrefix + id + '.json';
+  for (let i=0; i<12; i++) {
+    const object = await env.BUCKET.get(key);
+    if (!object) reject(503, 'Your Lem Points balance is temporarily unavailable.');
+    const ledger = await object.json();
+    if (!change(ledger)) return ledger;
+    if (await env.BUCKET.put(key,JSON.stringify(ledger),{onlyIf:new Headers({'If-Match':'"'+object.etag+'"'})})) return ledger;
+  }
+  reject(503, 'Your Lem Points balance is busy. Please try again.');
+}
+async function holdRewardPoints(env, quote) {
+  if (!quote.redeemPoints) return;
+  await changeRewardLedger(env,quote.pass,ledger=>{
+    const entries = ledger.redemptions ||= {};
+    const previous = entries[quote.attempt];
+    if (previous) {
+      if (previous.points !== quote.redeemPoints || previous.status !== 'held') reject(409,'This rewards checkout has ended. Start again.');
+      return false;
+    }
+    if (rewardTotals(ledger).points < quote.redeemPoints) reject(409,'Not enough available Lem Points. Refresh your cart.');
+    entries[quote.attempt] = {points:quote.redeemPoints,status:'held',expires:quote.expires};
+    return true;
+  });
+}
+async function releaseRewardPoints(env, quote) {
+  if (!quote?.redeemPoints) return;
+  await changeRewardLedger(env,quote.pass,ledger=>{
+    const entries = ledger.redemptions ||= {};
+    const previous = entries[quote.attempt];
+    if (previous?.status === 'spent' || previous?.status === 'released') return false;
+    entries[quote.attempt] = {points:quote.redeemPoints,status:'released',expires:quote.expires};
+    return true;
+  });
+}
+async function settleRewardPoints(env, quote, refunded) {
+  if (!quote.pass) return;
+  const net = quote.subtotal - (quote.discountCents || 0);
+  await changeRewardLedger(env,quote.pass,ledger=>{
+    const orders = ledger.orders ||= {};
+    const old = orders[quote.attempt] || {};
+    const refund = Math.max(old.refund || 0, Math.min(refunded,net));
+    const multiplier = quote.multiplier === 2 ? 2 : 1;
+    orders[quote.attempt] = {...old,subtotal:net,refund,multiplier};
+    if (quote.redeemPoints) {
+      const entries = ledger.redemptions ||= {};
+      const previous = entries[quote.attempt];
+      if (!previous || previous.points !== quote.redeemPoints || !['held','spent'].includes(previous.status)) reject(409,'Rewards payment needs review.');
+      // Cash refunds restore the corresponding proportion of redeemed points.
+      entries[quote.attempt] = {...previous,status:'spent',restored:Math.min(quote.redeemPoints, Math.floor(quote.redeemPoints * refund / net))};
+    }
+    return true;
+  });
+}
+async function refreshRewardHolds(env, initial, wallet) {
+  if (!wallet || checkoutMode(env)!=='live') return wallet;
+  const due = Object.entries(wallet.ledger.redemptions || {}).filter(([id,r])=>attemptId.test(id)&&r.status==='held'&&r.expires<=Date.now()/1000).slice(0,6);
+  if (!due.length) return wallet;
+  await Promise.allSettled(due.map(([id])=>checkoutState(env,initial,id,true)));
+  return await readPass(env,wallet.code) || wallet;
+}
+async function rewardsRoute(request,env,url,initial) {
   const action=url.pathname.slice('/api/rewards'.length);
   if(request.method==='POST')requireTrustedOrigin(request,url);
   const owner = await rewardAccount(request, env);
   if (!owner) {
-    if (request.method === 'GET' && action === '') return json({...rewardView(null, false), signedOut:true}, 401);
+    if (request.method === 'GET' && action === '') return json({...rewardView(null, false, env), signedOut:true}, 401);
     reject(401, 'Sign in to your customer account to use Lem Points.');
   }
   if (request.method === 'POST' && (action === '/join' || action === '/recover')) {
@@ -113,15 +191,15 @@ async function rewardsRoute(request,env,url) {
       if (!codePattern.test(wantedCode || '')) reject(400, 'The previous pass could not be found on this device.');
     }
     const wallet = await linkPass(env, owner, wantedCode);
-    return json(rewardView(wallet, true), 200, {'Set-Cookie':shopCookie(passCookie, '', 0)});
+    return json(rewardView(wallet, true, env), 200, {'Set-Cookie':shopCookie(passCookie, '', 0)});
   }
   if(request.method!=='GET')reject(405,'Method unavailable.');
   const {members} = await membershipIndex(env);
-  const wallet = await memberPass(env, members, owner);
+  const wallet = await refreshRewardHolds(env,initial,await memberPass(env, members, owner));
   if(action==='') {
     const code = readCookie(request, passCookie);
     const devicePass = !wallet && codePattern.test(code || '') && !otherOwner(members, owner, code) && !!await readPass(env, code);
-    return json({...rewardView(wallet, true), devicePass});
+    return json({...rewardView(wallet, true, env), devicePass});
   }
   if(action==='/code') {
     if(!wallet)reject(404,'No previous rewards record found.');
@@ -129,17 +207,3 @@ async function rewardsRoute(request,env,url) {
   }
   reject(404,'Reward not found.');
 }
-async function recordReward(env,metadata,field,cents){
-  if(metadata?.store!==checkoutStore||!/^[a-f0-9]{64}$/.test(metadata.reward_pass||'')||!/^[a-f0-9-]{36}$/.test(metadata.attempt||'')||!Number.isSafeInteger(cents)||cents<0)return;
-  const key=rewardsPrefix+metadata.reward_pass+'.json';
-  for(let tries=0;tries<8;tries++){
-    const object=await env.BUCKET.get(key);
-    if(!object)return;
-    const ledger=await object.json(),order=ledger.orders[metadata.attempt]||{};
-    if((order[field]??-1)>=cents)return;
-    order[field]=cents;ledger.orders[metadata.attempt]=order;
-    if(await env.BUCKET.put(key,JSON.stringify(ledger),{onlyIf:new Headers({'If-Match':'"'+object.etag+'"'})}))return;
-  }
-  reject(503,'Please retry the rewards update.');
-}
-

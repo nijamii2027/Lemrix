@@ -138,6 +138,10 @@ function squareLink(env, link) {
 async function prepareQuote(env, initial, request, body, origin, acceptedOffer) {
   const lines = checkoutLines(body);
   const {attempt} = body;
+  const redeemPoints = body.redeemPoints ?? 0;
+  if (!Number.isSafeInteger(redeemPoints) || redeemPoints < 0 || redeemPoints % lemPointsPerDollarOff !== 0)
+    reject(400,'Use Lem Points in multiples of 50.');
+  if (redeemPoints && (acceptedOffer || checkoutMode(env)!=='live')) reject(400,'Lem Points cannot be used on this checkout.');
   let quote = await getCheckoutPart(env, attempt, 'quote');
   if (!quote) {
     if (!Number.isSafeInteger(body.started) || Math.abs(Date.now()/1000 - body.started) > 600) reject(400, 'Start a new checkout.');
@@ -154,17 +158,26 @@ async function prepareQuote(env, initial, request, body, origin, acceptedOffer) 
         reject(409, 'The accepted offer does not match this listing.');
       line.cents = acceptedOffer.cents;
     }
-    const wallet = checkoutMode(env) === 'live' ? await currentPass(request, env) : null;
+    let wallet = checkoutMode(env) === 'live' ? await currentPass(request, env) : null;
+    const subtotal = priced.reduce((sum,line)=>sum + line.cents * line.quantity,0);
+    const discountCents = redeemPoints * 2;
+    if (redeemPoints) {
+      if (!wallet) reject(401,'Sign in to use Lem Points.');
+      if (!Number.isSafeInteger(discountCents) || discountCents > subtotal - 100) reject(400,'Leave at least AUD $1 of merchandise payable after rewards.');
+      wallet = await refreshRewardHolds(env,initial,wallet);
+      if (rewardTotals(wallet.ledger).points < redeemPoints) reject(409,'Not enough available Lem Points. Refresh your cart.');
+    }
     const hash = body.lines ? '#cart' : '#item/' + encodeURIComponent(lines[0].itemId);
     quote = await saveCheckoutPart(env, attempt, 'quote', {
       attempt, lines, location:env.SQUARE_LOCATION_ID, expires:Math.floor(Date.now()/1000) + 45*60,
-      subtotal:priced.reduce((sum, line) => sum + line.cents * line.quantity, 0),
+      subtotal, redeemPoints, discountCents, multiplier:rewardMultiplier(env),
       shipping:Number(env.SQUARE_SHIPPING_CENTS), pass:wallet?.id || null,
       returnUrl:origin + '/shop/?checkout=' + attempt + '&attempt=' + attempt + hash,
       items:priced.map(line => ({name:line.title, quantity:String(line.quantity), base_price_money:{amount:line.cents, currency:'AUD'}}))
     });
   }
-  if (JSON.stringify(quote.lines) !== JSON.stringify(lines) || quote.location !== env.SQUARE_LOCATION_ID) reject(409, 'The cart changed. Start a new checkout.');
+  if (JSON.stringify(quote.lines) !== JSON.stringify(lines) || quote.location !== env.SQUARE_LOCATION_ID || (quote.redeemPoints || 0)!==redeemPoints) reject(409, 'The cart changed. Start a new checkout.');
+  if (redeemPoints && (await currentPass(request,env))?.id !== quote.pass) reject(401,'Sign in to the account that owns these Lem Points.');
   return quote;
 }
 
@@ -178,7 +191,8 @@ async function getOrCreateLink(env, quote) {
   if (quote.shipping) options.shipping_fee = {name:'Shipping', charge:{amount:quote.shipping, currency:'AUD'}};
   const result = await squareRequest(env, squareLinks, 'POST', {
     idempotency_key:quote.attempt,
-    order:{location_id:quote.location, reference_id:quote.attempt, line_items:quote.items},
+    order:{location_id:quote.location, reference_id:quote.attempt, line_items:quote.items,
+      ...(quote.discountCents ? {discounts:[{uid:'lem-points',name:'Lem Points',type:'FIXED_AMOUNT',scope:'ORDER',amount_money:{amount:quote.discountCents,currency:'AUD'}}]} : {})},
     checkout_options:options
   });
   return saveCheckoutPart(env, quote.attempt, 'link', squareLink(env, result.payment_link));
@@ -207,6 +221,11 @@ async function startCheckout(env, initial, body, origin, request, acceptedOffer)
   if (await getCheckoutPart(env, quote.attempt, 'closed') || await getCheckoutPart(env, quote.attempt, 'stop'))
     reject(409, 'That checkout has ended.');
   if (quote.expires <= Date.now()/1000) reject(409, 'That checkout has expired. Start a new checkout.');
+  await holdRewardPoints(env,quote);
+  if (await getCheckoutPart(env, quote.attempt, 'closed') || await getCheckoutPart(env, quote.attempt, 'stop')) {
+    await releaseRewardPoints(env,quote);
+    reject(409,'That checkout has ended.');
+  }
   const link = await getOrCreateLink(env, quote);
   if (checkoutMode(env) === 'live') {
     try {
@@ -298,18 +317,15 @@ async function reconcileCheckout(env, initial, quote, link, cancel = false, know
       received += money.amount;
       refunded += refund?.amount || 0;
     }
-    if (received !== quote.subtotal + quote.shipping) reject(409, 'Order total needs review.');
+    if (received !== quote.subtotal - (quote.discountCents || 0) + quote.shipping) reject(409, 'Order total needs review.');
     const status = checkoutMode(env) === 'test' ? 'test-paid' : 'paid';
     await settleSquareStock(env, initial, quote, link, status);
-    if (status === 'paid' && quote.pass) {
-      const metadata = {store:checkoutStore, attempt:quote.attempt, reward_pass:quote.pass};
-      await recordReward(env, metadata, 'subtotal', quote.subtotal);
-      if (refunded) await recordReward(env, metadata, 'refund', Math.min(refunded, quote.subtotal));
-    }
+    if (status === 'paid' && quote.pass) await settleRewardPoints(env,quote,refunded);
     return {status};
   }
   if (order.state === 'CANCELED' && payments.every(p => ['CANCELED','FAILED'].includes(p.status))) {
     await settleSquareStock(env, initial, quote, link, 'expired');
+    await releaseRewardPoints(env,quote);
     return {status:'expired'};
   }
   const payable = ['OPEN','DRAFT'].includes(order.state) && payments.every(p => ['CANCELED','FAILED'].includes(p.status));
@@ -327,7 +343,11 @@ async function checkoutState(env, initial, attempt, cancel) {
     // out a link. Keep this intent separate from the provider's payment result.
     if (!stopped) stopped = await saveCheckoutPart(env, attempt, 'stop', {requested:true});
     link = await getCheckoutPart(env, attempt, 'link');
-    if (!link) return {status:'expired'};
+    if (!link) {
+      quote ||= await getCheckoutPart(env, attempt, 'quote');
+      await releaseRewardPoints(env,quote);
+      return {status:'expired'};
+    }
     quote ||= await getCheckoutPart(env, attempt, 'quote');
   }
   if (!quote) reject(503, 'Order details are temporarily unavailable.');

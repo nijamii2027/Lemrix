@@ -218,7 +218,7 @@ export async function handleInventory(request, env, initial) {
     }
     if (!env.BUCKET) reject(503,'Inventory storage is unavailable.');
     if (path==='/api/checkout/tracking') return await orderTracking(request,env,url);
-    if (path==='/api/rewards'||path.startsWith('/api/rewards/')) return await rewardsRoute(request,env,url);
+    if (path==='/api/rewards'||path.startsWith('/api/rewards/')) return await rewardsRoute(request,env,url,initial);
     if (path.startsWith('/api/offers/')) return await offerRoute(request,env,initial,url);
     if (path.startsWith('/api/customer/')) return await customerRoute(request,env,url);
     if (['/api/checkout','/api/checkout/status','/api/checkout/cancel','/api/square/webhook'].includes(path)) {

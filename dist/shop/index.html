@@ -70,7 +70,7 @@
         <div class="collection-links" aria-label="Featured collections" role="group">
           <button type="button" id="sets-open" aria-haspopup="dialog">Browse sets</button>
           <a href="#collection/pre-orders" data-collection="pre-orders">Pre-orders</a>
-          <button type="button" id="rewards-open" aria-haspopup="dialog">Rewards<small class="points-rate">AUD $1 = 1 Lem Point</small></button>
+          <button type="button" id="rewards-open" aria-haspopup="dialog">Rewards<small class="points-rate">Earn points. Get money off.</small></button>
         </div>
       </aside>
       <div class="view-switch" role="group" aria-label="Collection view">
@@ -111,7 +111,13 @@
         <ul id="cart-lines"></ul>
         <aside id="cart-summary" hidden aria-label="Order summary">
           <p><span id="cart-subtotal-label">Subtotal</span><strong id="cart-total"></strong></p>
-          <small id="cart-note"></small><button class="quiet-link" type="button" id="cart-rewards" aria-haspopup="dialog">Lem Points · AUD $1 = 1 Lem Point</button><button class="action" type="button" id="cart-checkout">Checkout</button>
+          <small id="cart-note"></small>
+          <div class="cart-lem-points"><button class="quiet-link" type="button" id="cart-rewards" aria-haspopup="dialog">Lem Points · 50 points = $1 off</button>
+            <small id="cart-points-status" role="status">Sign in to use your Lem Points.</small>
+            <div id="cart-points-controls" hidden><label for="cart-points-input">Points to use (multiples of 50)</label><div class="points-input-row"><input id="cart-points-input" type="number" inputmode="numeric" min="0" step="50" value="0"><button type="button" class="quiet-link" id="cart-points-max">Use max</button></div></div>
+            <p id="cart-points-discount" hidden><span>Lem Points discount</span><strong id="cart-points-value"></strong></p>
+            <p id="cart-points-total" hidden><span>After rewards</span><strong id="cart-points-net"></strong></p>
+          </div><button class="action" type="button" id="cart-checkout">Checkout</button>
         </aside>
       </div>
       <p id="cart-status" role="status"></p>
@@ -175,11 +181,21 @@
   </dialog>
   <dialog id="rewards-dialog" class="collector-dialog" aria-labelledby="rewards-heading">
     <header><h2 id="rewards-heading">Lem Points</h2><button type="button" class="deal-close" data-close aria-label="Close Lem Points">×</button></header>
-    <p class="earn-rate">AUD $1 = 1 Lem Point</p>
+    <p class="earn-rate">Collect points. Get money off.</p>
+    <ul class="lem-points-rules">
+      <li><strong>$1 spent = 1 Lem Point</strong></li>
+      <li><strong>50 Lem Points = $1 off</strong></li>
+      <li>Keep your points forever — no expiry.</li>
+      <li>Look out for double-point weekends.</li>
+      <li>Can't stack with negotiated offers.</li>
+      <li>Account holders only.</li>
+    </ul>
+    <p id="reward-promo" hidden>Double Lem Points this weekend!</p>
     <p id="reward-balance" aria-live="polite"></p>
     <p id="reward-rule"></p>
+    <div class="reward-mascot" aria-hidden="true"><img src="../links/art/lemrix-trot-still.webp" alt="" width="128" height="128"></div>
     <button type="button" class="action" id="reward-signin" hidden>Sign in or create an account</button>
-    <p class="reward-terms">Points are added after payment on signed-in purchases. Shipping is excluded. Refunded products reduce your balance.</p>
+    <p class="reward-terms">Earn on merchandise paid for after discounts, excluding shipping. Use points in your cart (at least $1 remains payable). Refunds adjust earned and redeemed points.</p>
     <p role="status" id="reward-notice"></p>
     <button type="button" class="quiet-link" id="reward-retry" hidden>Try again</button>
   </dialog>

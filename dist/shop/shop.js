@@ -383,7 +383,7 @@ function renderCheckout(item, selected) {
   const note = byId('checkout-note');
   note.hidden = false;
   note.textContent = reason || (item.checkoutMode === 'test' ? 'Square test checkout · No charge' :
-    item.collection === 'pre-orders' ? 'Pay now · Expected dispatch ' + cart.dispatchLabel(item) : 'Square checkout · Ships within Australia');
+    item.collection === 'pre-orders' ? 'Pay now · Expected dispatch ' + cart.dispatchLabel(item) : 'Square checkout · Ships within Australia · Use Lem Points in your cart');
 }
 async function checkoutPost(path, body) {
   const response = await fetch('/api/checkout' + path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
@@ -475,6 +475,7 @@ async function checkOwnedCheckout(action='status') {
       setOwnedAttempt('');
       clearReturnQuery();
       showRecovery(action==='cancel' && result.status==='expired'?'Checkout cancelled.':terminalMessages[result.status]);
+      cart.refreshRewards?.();
       if (result.status === 'paid') {
         const trackLink = byId('recovery-track');
         trackLink.href = '#track/' + attempt;

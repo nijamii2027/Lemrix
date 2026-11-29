@@ -8,6 +8,8 @@ window.LemrixCart = (() => {
   const matches = (line,id,copy) => line.itemId === id && line.copy === copy;
   const linesKey = lines => JSON.stringify(lines);
   let lines = [], busy = false;
+  let rewards = null, rewardVersion=0, redeemPoints=0;
+  const pointsInput=byId('cart-points-input');
   function read() {
     try {
       const stored = localStorage.getItem(key);
@@ -105,6 +107,54 @@ window.LemrixCart = (() => {
     b.type='button'; b.dataset.action=action; b.setAttribute('aria-label',description);
     return b;
   }
+  function rewardLimit(subtotal,order) {
+    if (!rewards?.member || !rewards.redemptionEnabled || !order.length || order.some(l=>find(l.itemId)?.checkoutMode!=='live')) return 0;
+    return Math.max(0,Math.min(Math.floor(rewards.points/50),Math.floor((subtotal-100)/100))*50);
+  }
+  function renderRewards(subtotal,order) {
+    const max=rewardLimit(subtotal,order);
+    redeemPoints=Math.max(0,Math.min(max,Math.floor(redeemPoints/50)*50));
+    const controls=byId('cart-points-controls');
+    controls.hidden=!max;
+    pointsInput.max=String(max);
+    pointsInput.disabled=busy || checkoutInProgress();
+    byId('cart-points-max').disabled=pointsInput.disabled;
+    pointsInput.value=String(redeemPoints);
+    byId('cart-points-status').textContent=!rewards ? 'Checking your Lem Points…' :
+      !rewards.member ? 'Sign in to use your Lem Points.' :
+      !rewards.redemptionEnabled ? 'Rewards redemption is available on live purchases.' :
+      rewards.points.toLocaleString('en-AU')+' Lem Points available · '+money(Math.floor(rewards.points/50)*100)+' in rewards'+
+      (!max ? ' · '+(rewards.points<50?'Collect 50 points to unlock $1 off.':'Leave at least $1 payable on merchandise.') : '');
+    byId('cart-points-discount').hidden=byId('cart-points-total').hidden=!redeemPoints;
+    byId('cart-points-value').textContent='−'+money(redeemPoints*2);
+    byId('cart-points-net').textContent=money(subtotal-redeemPoints*2);
+  }
+  async function loadRewards(reset=false) {
+    const version=++rewardVersion;
+    if(reset){rewards=null;redeemPoints=0;}
+    try {
+      const response=await fetch('/api/rewards',{cache:'no-store'});
+      const result=await response.json();
+      if((!response.ok&&response.status!==401)||typeof result.member!=='boolean'||!Number.isSafeInteger(result.points))throw Error();
+      if(version!==rewardVersion)return;
+      rewards=result;
+    } catch {
+      if(version!==rewardVersion)return;
+      rewards=null;redeemPoints=0;
+    }
+    if(!byId('cart').hidden){
+      const {subtotal,order}=cartState();renderRewards(subtotal,order);
+      if(!rewards)byId('cart-points-status').textContent='Could not load Lem Points. Reopen the cart to retry.';
+    }
+  }
+  pointsInput.addEventListener('change',()=>{
+    redeemPoints=Number.isFinite(pointsInput.valueAsNumber)?Math.max(0,pointsInput.valueAsNumber):0;
+    const {subtotal,order}=cartState();renderRewards(subtotal,order);
+  });
+  byId('cart-points-max').addEventListener('click',()=>{
+    const {subtotal,order}=cartState();redeemPoints=rewardLimit(subtotal,order);renderRewards(subtotal,order);
+  });
+  window.addEventListener('lemrix-customer-session',()=>{if(!byId('cart').hidden)loadRewards(true);else{rewardVersion++;rewards=null;redeemPoints=0;}});
   function render() {
     const fragment=document.createDocumentFragment();
     const {rows, order, subtotal}=cartState();
@@ -144,6 +194,7 @@ window.LemrixCart = (() => {
     byId('cart-empty').hidden=!!lines.length;
     byId('cart-summary').hidden=!lines.length;
     byId('cart-total').textContent=money(subtotal);
+    renderRewards(subtotal,order);
     byId('cart-subtotal-label').textContent=order.length===rows.length?'Subtotal':'Checkout subtotal';
     byId('cart-checkout').disabled=busy || checkoutInProgress() || !order.length || order.length>50;
     byId('cart-checkout').textContent=busy?'Opening checkout…':mixed?'Checkout available items':order.length && find(order[0].itemId)?.checkoutMode==='test'?'Test checkout':'Checkout';
@@ -154,7 +205,7 @@ window.LemrixCart = (() => {
       'Each unavailable item is marked below its name.';
   }
   function open() {
-    byId('cart').hidden=false; render();
+    byId('cart').hidden=false; render(); loadRewards();
     byId('cart-opener').setAttribute('aria-current','page');
     document.title='Your cart · Lemrix TCG';
   }
@@ -176,16 +227,18 @@ window.LemrixCart = (() => {
   });
   byId('cart-checkout').addEventListener('click',async()=>{
     if (busy || checkoutInProgress()) return;
-    const {order}=cartState();
+    const {order,subtotal}=cartState();
     if (!order.length || order.length>50) return;
+    redeemPoints=Math.min(redeemPoints,rewardLimit(subtotal,order));
     busy=true; message(''); render();
     try {
-      await startCustomerCheckout({lines:order});
-    } catch(error){ message(error.message); }
+      await startCustomerCheckout({lines:order,redeemPoints});
+    } catch(error){ message(error.message); await loadRewards(); }
     finally { busy=false; render(); }
   });
   function complete(attempt) {
     if(!attempt)return;
+    redeemPoints=0;loadRewards();
     try {
       const order=JSON.parse(sessionStorage.getItem('cart-order-'+attempt)||'[]');
       if(!order.length)return;
@@ -202,5 +255,5 @@ window.LemrixCart = (() => {
   window.addEventListener('storage',e=>{
     if(e.key===key || e.key===null){read();refresh();window.dispatchEvent(new Event('lemrix-cart-change'));}
   });
-  return {add,contains,open,refresh,complete,message,availability,dispatchLabel,preorderStatus};
+  return {add,contains,open,refresh,complete,message,availability,dispatchLabel,preorderStatus,refreshRewards:()=>loadRewards(true)};
 })();

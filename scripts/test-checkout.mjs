@@ -87,10 +87,13 @@ globalThis.fetch = async (url, options={}) => {
     const fee = Number(env.SQUARE_SHIPPING_CENTS);
     if (fee) assert.deepEqual(checkout.shipping_fee.charge, money(fee));
     const subtotal = order.line_items.reduce((sum, line) => sum + line.base_price_money.amount * Number(line.quantity), 0);
+    const discount = order.discounts?.[0];
+    if(discount){assert.equal(discount.type,'FIXED_AMOUNT');assert.equal(discount.scope,'ORDER');assert.equal(discount.amount_money.currency,'AUD');}
+    const discountCents=discount?.amount_money.amount || 0;
     let linkId = idempotency.get(payload.idempotency_key);
     if (!linkId) {
       linkId = squareId();
-      const squareOrder = {...order, id:squareId(), state:'OPEN', total_money:money(subtotal+fee), tenders:[]};
+      const squareOrder = {...order, id:squareId(), state:'OPEN', total_money:money(subtotal+fee-discountCents), total_discount_money:money(discountCents), tenders:[]};
       const link = {id:linkId, order_id:squareOrder.id, url:'https://'+(sandbox?'sandbox.square.link':'square.link')+'/u/'+linkId};
       orders.set(squareOrder.id, squareOrder);
       links.set(linkId, link);
@@ -557,3 +560,33 @@ try{
   globalThis.fetch=removalFetch;
 }
 console.log('Verified removing held and final products, preserved order settlement/tracking, cancellation and concurrent checkout safety.');
+
+ // Rewards redemption: no guest redemption, no overspending, account ownership,
+ // exact Square discount, cancellation release, duplicate events and refund restoration.
+ await env.BUCKET.put('store/v1/catalogue.json',JSON.stringify([{...savedProduct,quantity:2,revision:1}]));
+ const pointsCode=code.replaceAll('-','').toLowerCase();
+ const pointsKey='store/v1/rewards/'+digest(pointsCode)+'.json';
+ await env.BUCKET.put(pointsKey,JSON.stringify({orders:{seed:{subtotal:10000}}}));
+ const availablePoints=async()=>(await (await request(rewards,null,member)).json()).points;
+ assert.equal(await availablePoints(),100);
+ assert.equal((await request('/api/checkout',{...attempt(),redeemPoints:50},{cookie:''})).status,401);
+ assert.equal((await request('/api/checkout',{...attempt(),redeemPoints:51},member)).status,400);
+ assert.equal((await request('/api/checkout',{...attempt(),redeemPoints:150},member)).status,409);
+ const discounted={...attempt(),redeemPoints:100};
+ assert.equal((await request('/api/checkout',discounted,member)).status,200);
+ assert.equal(await availablePoints(),0);
+ assert.equal(orderByAttempt.get(discounted.attempt).discounts[0].amount_money.amount,200);
+ assert.equal((await request('/api/checkout',discounted,rival)).status,401);
+ assert.equal((await request('/api/checkout/cancel',{attempt:discounted.attempt})).status,200);
+ assert.equal(await availablePoints(),100);
+ const paidDiscount={...attempt(),redeemPoints:100};
+ assert.equal((await request('/api/checkout',paidDiscount,member)).status,200);
+ const paidReward=recordPayment(orderByAttempt.get(paidDiscount.attempt));
+ assert.equal(paidReward.amount_money.amount,2050-200+800);
+ assert.equal((await event(paidReward)).status,200);
+ assert.equal((await event(paidReward)).status,200);
+ assert.equal(await availablePoints(),18);
+ paidReward.refunded_money={...paidReward.amount_money};
+ assert.equal((await event(paidReward)).status,200);
+ assert.equal(await availablePoints(),100);
+ console.log('Verified Lem Points redemption, cancellation, payment totals and refund restoration.');
