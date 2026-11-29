@@ -64,21 +64,28 @@
 #edit-drawer #crop-corners button[data-dragging]{cursor:grabbing}
 #crop-corners button[data-dragging] span{transform:scale(1.18)}
 
-/* The mascot only animates while the rewards dialog is open; the clip is local. */
-#rewards-dialog{position:fixed;isolation:isolate}
-.lem-points-rules{list-style:disc;padding-left:1.2rem;margin:.35rem 0 1.15rem;color:var(--navy);line-height:1.65;font-size:.93rem}
+/* A little Lemrix peeks over the bottom edge, without covering the rules. */
+#rewards-dialog{position:fixed;isolation:isolate;padding-bottom:0}
+#rewards-dialog .earn-rate{margin-bottom:.55rem}
+.lem-points-rules{list-style:disc outside;padding-left:1.25rem;margin:.35rem 0 1rem;color:var(--navy);line-height:1.6;font-size:clamp(.86rem,2.4vw,.97rem)}
+.lem-points-rules li{display:list-item;list-style:disc outside;padding-left:.1rem}
 .lem-points-rules li::marker{color:#315a96}
-#reward-promo{color:var(--navy);font-weight:700}
-.reward-mascot{position:absolute;bottom:0;right:1.1rem;width:clamp(56px,17%,100px);height:65px;overflow:hidden;pointer-events:none;z-index:-1}
-.reward-mascot img{display:block;width:100%;height:auto;transform:translateY(35%);animation:lem-reward-hop 1.9s infinite ease-in-out;animation-play-state:paused}
+#reward-promo{color:var(--navy);font-weight:700;margin:.25rem 0}
+.reward-account{border-top:1px solid #d9dce4;padding-top:.8rem}
+#reward-balance:empty,#reward-rule:empty,#reward-notice:empty{display:none}
+.reward-footer{display:grid;grid-template-columns:minmax(0,1fr) clamp(92px,23%,146px);align-items:end;gap:.5rem;margin-top:.65rem}
+#rewards-dialog .reward-terms{margin:.35rem 0 1rem;font-size:.78rem;padding:0;max-width:52ch}
+.reward-mascot{position:relative;align-self:end;width:100%;height:clamp(59px,12vw,92px);overflow:hidden;pointer-events:none;z-index:1}
+.reward-mascot img{display:block;width:100%;height:auto;transform:translate3d(0,24%,0) scaleX(-1);animation:lem-reward-hop 1.75s infinite cubic-bezier(.42,0,.35,1);animation-play-state:paused}
 #rewards-dialog[open] .reward-mascot img{animation-play-state:running}
-@keyframes lem-reward-hop{0%,48%,100%{transform:translateY(55%)}22%,72%{transform:translateY(18%)}}
-#rewards-dialog .reward-terms{padding-right:clamp(50px,17%,100px)}
+@keyframes lem-reward-hop{0%,45%,100%{transform:translate3d(0,28%,0) scaleX(-1)}22%,72%{transform:translate3d(0,1%,0) scaleX(-1)}}
+@media(max-width:420px){.reward-footer{grid-template-columns:minmax(0,1fr) 96px;gap:.25rem}.lem-points-rules{line-height:1.48}}
+
 .cart-lem-points{display:grid;gap:.5rem;border-top:1px solid #d9dce4;padding-top:.8rem;margin:.8rem 0}
 #cart-points-controls{display:grid;gap:.35rem;font-size:.82rem}
 #cart-points-controls[hidden],#cart-points-discount[hidden],#cart-points-total[hidden],#reward-promo[hidden]{display:none}
 .points-input-row{display:flex;gap:.7rem;align-items:center}
 #cart-points-input{width:7rem;padding:.55rem;border:1px solid #b4bdcc;border-radius:.45rem;background:white;color:#192038;font:inherit}
 #cart-points-discount{color:#245840}
-@media(prefers-reduced-motion:reduce){.reward-mascot img{animation:none;transform:translateY(45%)}}
-html[data-motion="reduced"] .reward-mascot img{animation:none;transform:translateY(45%)}
+@media(prefers-reduced-motion:reduce){.reward-mascot img{animation:none;transform:translate3d(0,12%,0) scaleX(-1)}}
+html[data-motion="reduced"] .reward-mascot img{animation:none;transform:translate3d(0,12%,0) scaleX(-1)}

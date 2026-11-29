@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm ci --ignore-scripts",
-  "buildCommand": "npm test && node scripts/test-performance.mjs && npm run build",
+  "buildCommand": "npm test && node scripts/test-performance.mjs && node scripts/test-rewards-ui.mjs && npm run build",
   "outputDirectory": "public",
   "redirects": [
     {

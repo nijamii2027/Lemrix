@@ -17,13 +17,13 @@
   <script defer src="catalogue.js" onerror="window.catalogueLoadFailed = true"></script>
   <script defer src="offers.js"></script>
   <script defer src="collection.js"></script>
-  <script defer src="rewards.js"></script>
+  <script defer src="rewards.js?v=2"></script>
   <script defer src="logo-peek.js"></script>
-  <script defer src="cart.js"></script>
-  <script defer src="shop.js"></script>
+  <script defer src="cart.js?v=2"></script>
+  <script defer src="shop.js?v=2"></script>
   <script defer src="editor.js"></script>
   <link rel="stylesheet" href="editor.css">
-  <link rel="stylesheet" href="collectors.css">
+  <link rel="stylesheet" href="collectors.css?v=2">
   <link rel="stylesheet" href="logo-peek.css">
 </head>
 <body>
@@ -183,21 +183,26 @@
     <header><h2 id="rewards-heading">Lem Points</h2><button type="button" class="deal-close" data-close aria-label="Close Lem Points">×</button></header>
     <p class="earn-rate">Collect points. Get money off.</p>
     <ul class="lem-points-rules">
-      <li><strong>$1 spent = 1 Lem Point</strong></li>
-      <li><strong>50 Lem Points = $1 off</strong></li>
-      <li>Keep your points forever — no expiry.</li>
-      <li>Look out for double-point weekends.</li>
+      <li><strong>$1 spent = 1 Lem Point.</strong></li>
+      <li><strong>50 Lem Points = $1 off.</strong></li>
+      <li>Your points are yours forever. No expiry.</li>
+      <li>Keep an eye out for double-point weekends.</li>
       <li>Can't stack with negotiated offers.</li>
       <li>Account holders only.</li>
     </ul>
     <p id="reward-promo" hidden>Double Lem Points this weekend!</p>
-    <p id="reward-balance" aria-live="polite"></p>
-    <p id="reward-rule"></p>
-    <div class="reward-mascot" aria-hidden="true"><img src="../links/art/lemrix-trot-still.webp" alt="" width="128" height="128"></div>
-    <button type="button" class="action" id="reward-signin" hidden>Sign in or create an account</button>
-    <p class="reward-terms">Earn on merchandise paid for after discounts, excluding shipping. Use points in your cart (at least $1 remains payable). Refunds adjust earned and redeemed points.</p>
-    <p role="status" id="reward-notice"></p>
-    <button type="button" class="quiet-link" id="reward-retry" hidden>Try again</button>
+    <div class="reward-account">
+      <p id="reward-balance" aria-live="polite"></p>
+      <p id="reward-rule"></p>
+      <button type="button" class="action" id="reward-signin" hidden>Sign in or create an account</button>
+      <button type="button" class="action" id="reward-use" hidden>Use points in your cart</button>
+      <p role="status" id="reward-notice"></p>
+      <button type="button" class="quiet-link" id="reward-retry" hidden>Try again</button>
+    </div>
+    <div class="reward-footer">
+      <p class="reward-terms">Earn on the merchandise you pay for, excluding shipping. Leave at least $1 payable when redeeming. Refunds adjust your points.</p>
+      <div class="reward-mascot" aria-hidden="true"><img src="../links/art/lemrix-trot-still.webp" alt="" width="240" height="232" decoding="async"></div>
+    </div>
   </dialog>
   <dialog id="search-dialog" aria-labelledby="search-title">
     <form method="dialog" class="search-top"><h2 id="search-title">Search the collection</h2><button value="close" class="icon-button close-search" aria-label="Close search">×</button></form>
