@@ -90,7 +90,12 @@
     const sleepLoop=select('.sleep-loop'), watchLoop=select('.watch-loop');
     const visited = [actor,hero,idle,crt,watcher,flat,smoke,...puffs,skid,studio,about,hand,runner,copy,shadow,heroCopy];
     const visible = (el, show) => {const value=show?'visible':'hidden';if(el.style.visibility!==value)el.style.visibility=value;};
-    const move = (el,x,y,extra='') => {const value='translate3d('+x+'px,'+y+'px,0) '+extra;if(el.style.transform!==value)el.style.transform=value;};
+    const transforms=new WeakMap();
+    const move = (el,x,y,extra='') => {
+      const value='translate3d('+x+'px,'+y+'px,0) '+extra;
+      if(transforms.get(el)===value)return;
+      transforms.set(el,value);el.style.transform=value;
+    };
     // Crop only the displayed tile. Moving the full, scaled atlas as a CSS
     // background otherwise repaints millions of transparent pixels per pose.
     const sheets=new Map([[sleepLoop,'assets/sleep-poses.webp'],[watchLoop,'assets/watcher-poses.webp'],[actor,'assets/cinema.webp']]);
