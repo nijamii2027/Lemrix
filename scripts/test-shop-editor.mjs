@@ -30,7 +30,7 @@ const origin='https://shop.example';
 let cookie='';
 function call(path,body,headers={}) {
   return worker.fetch(new Request(origin+path,{
-    method:body?'POST':'GET', headers:{origin,cookie,...headers},
+    method:body?'POST':'GET', headers:{origin,cookie,...(body?{'Content-Type':'application/json'}:{}),...headers},
     body:body && JSON.stringify(body)
   }),env);
 }

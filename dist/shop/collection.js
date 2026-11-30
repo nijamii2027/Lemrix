@@ -154,7 +154,7 @@ window.LemrixCollection=(()=>{
     const src=side==='back'?back:front;
     for(const b of faces.children)b.setAttribute('aria-pressed',String(b.dataset.side===side));
     const img=id('detail-art');
-    if(img.getAttribute('src')!==src)img.src=src;
+    window.LemrixPhotoDisplay.setSource(img,src);
     img.alt=current.name+' · '+side;
     id('closeup').dataset.photo=src.startsWith('/media/')?'uploaded':'illustration';
     const zoom=id('closeup');zoom.setAttribute('aria-pressed','false');zoom.setAttribute('aria-label',window.shopEditor?.active?'Edit '+side+' photo':'Zoom '+side+' photo');
