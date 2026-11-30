@@ -18,6 +18,34 @@
     }
     return data;
   }
+  async function uploadPhoto(blob) {
+    if(blob.size<=4_200_000)return api('images',{method:'POST',body:blob});
+    if(blob.size>20*1024*1024)throw Error('Choose a photo up to 20 MB.');
+    const uploadId=crypto.randomUUID().replaceAll('-','');
+    const sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
+    const meta={uploadId,size:blob.size,sha256};
+    const partSize=2_500_000,count=Math.ceil(blob.size/partSize);
+    async function send(payload){
+      for(let attempt=0;;attempt++){
+        try{return await api('images',post({...meta,...payload}));}
+        catch(error){if(attempt>=1 || (error.status && error.status<500))throw error;}
+      }
+    }
+    try{
+      for(let part=0;part<count;part++){
+        el('form-status').textContent='Uploading original photo · '+(part+1)+' / '+count;
+        const bytes=new Uint8Array(await blob.slice(part*partSize,(part+1)*partSize).arrayBuffer());
+        let binary='';
+        for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
+        await send({action:'part',part,data:btoa(binary)});
+      }
+      el('form-status').textContent='Verifying original photo…';
+      return await send({action:'complete'});
+    }catch(error){
+      try{await api('images',post({...meta,action:'cancel'}));}catch{}
+      throw error;
+    }
+  }
   function setAccount(account) {
     clearTimeout(expiry);
     authenticated = Boolean(account);
@@ -67,7 +95,7 @@
   async function loadEditor() {
     const files = ['set-directory.js','taxonomy.js','photo-studio.js','scan-reader.js','capture-desk.js','inline-editor.js'];
     const updated=new Set(['taxonomy.js','photo-studio.js','scan-reader.js','capture-desk.js','inline-editor.js']);
-    await Promise.all(files.map(file=>loadShopScript(updated.has(file)?file+'?v=5':file)));
+    await Promise.all(files.map(file=>loadShopScript(updated.has(file)?file+'?v=6':file)));
     desk ||= window.LemrixCapture(form);
     inline ||= window.LemrixInlineEditor({read,write,toggleRemoval,busy:()=>busy});
   }
@@ -272,7 +300,7 @@
     const controls=Array.from(form.elements).filter(c=>!c.disabled);
     controls.forEach(c=>c.disabled=true);
     try {
-      await desk.save(row,blob=>api('images',{method:'POST',body:blob}));
+      await desk.save(row,uploadPhoto);
       if(!authenticated || !active)return;
       const saved=await api('items',post(payload({row})));
       if(!active || !authenticated)return;

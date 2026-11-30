@@ -18,7 +18,9 @@ const env = {
       const match=options.onlyIf?.get('If-Match');
       if (match && (!previous || match !== '"'+previous.etag+'"')) return null;
       if (options.onlyIf?.get('If-None-Match')==='*' && previous) return null;
-      const entry={...options,etag:String(++revision),json:async()=>JSON.parse(data)};
+      const bytes=typeof data==='string'?Buffer.from(data):Buffer.from(data);
+      const entry={...options,size:bytes.length,etag:String(++revision),json:async()=>JSON.parse(bytes.toString()),arrayBuffer:async()=>Uint8Array.from(bytes).buffer,
+        get body(){return new Response(bytes).body;}};
       records.set(key,entry);
       return entry;
     }
@@ -39,6 +41,27 @@ assert.equal((await call('/api/login',{...credentials,password:'incorrect'},{'oa
 const login=await call('/api/login',credentials);
 assert.equal(login.status,200);
 cookie=login.headers.get('set-cookie').split(';')[0];
+// A large source crosses multiple request bodies, but its published file must
+// be byte-for-byte identical. Use synthetic bytes, never live product images.
+const originalPhoto=Buffer.alloc(5_400_137,173);
+Buffer.from('89504e470d0a1a0a0000000d49484452','hex').copy(originalPhoto);
+const photoHash=Buffer.from(await crypto.subtle.digest('SHA-256',originalPhoto)).toString('hex');
+const photoMeta={uploadId:'7'.repeat(32),size:originalPhoto.length,sha256:photoHash};
+const partForm=(part)=>({...photoMeta,action:'part',part,data:originalPhoto.subarray(part*2_500_000,(part+1)*2_500_000).toString('base64')});
+assert.equal((await call('/api/images',partForm(0),{cookie:''})).status,401);
+assert.equal((await call('/api/images',partForm(0),{origin:'https://other.example'})).status,403);
+assert.equal((await call('/api/images',{...photoMeta,action:'complete'})).status,409);
+assert.equal((await call('/api/images',{...partForm(0),part:9})).status,400);
+for(let part=0;part<3;part++)assert.equal((await call('/api/images',partForm(part))).status,200);
+const fullPhoto=await call('/api/images',{...photoMeta,action:'complete'});
+assert.equal(fullPhoto.status,200);
+const fullPhotoPath=(await fullPhoto.json()).image;
+assert.match(fullPhotoPath,/^\/media\/[a-f0-9]{32}$/);
+const publishedPhoto=await call(fullPhotoPath);
+assert.equal(publishedPhoto.headers.get('content-type'),'image/png');
+assert.deepEqual(Buffer.from(await publishedPhoto.arrayBuffer()),originalPhoto);
+assert.equal([...records.keys()].filter(key=>key.startsWith('store/v2/photo-parts/')).length,0);
+assert.equal((await (await call('/api/images',{...photoMeta,action:'complete'})).json()).image,fullPhotoPath);
 const items=async()=>await (await call('/api/items')).json();
 const old=await items();
 const change=item=>({...item, quantity:item.quantity??null, name:item.name+' edited', prices:item.copies?.map(c=>c.cents) || [item.cents]});

@@ -3,7 +3,7 @@
 globalThis.LemrixPhoto = (() => {
   'use strict';
   const MAT = '#eff1f3';
-  const MAX_UPLOAD = 4_200_000;
+  const MAX_UPLOAD = 20 * 1024 * 1024;
   const ORIGINAL_TYPES = new Set(['image/jpeg','image/png','image/webp']);
   const canKeepOriginal = (file,turns,balance,crop) => !crop && !turns && !balance && file.size<=MAX_UPLOAD && ORIGINAL_TYPES.has(file.type);
   const inWorker=typeof document==='undefined';
@@ -365,6 +365,9 @@ globalThis.LemrixPhoto = (() => {
     }
     const encode=async(type,quality)=>inWorker?proof.convertToBlob({type,quality}):
       new Promise((resolve,reject)=>proof.toBlob(blob=>blob?resolve(blob):reject(Error('Could not prepare the image.')),type,quality));
+    // Prefer a lossless export after an explicitly chosen edit. The
+    // unedited file bypasses this path entirely, including large originals.
+    try{const lossless=await encode('image/png',1);if(lossless.size<=MAX_UPLOAD && lossless.type==='image/png')return lossless;}catch{}
     for(const quality of [.98,.96,.94,.92,.90]){
       for(const type of ['image/webp','image/jpeg']){
         try{

@@ -80,6 +80,71 @@ function recognizedImage(data) {
   if (decoder.decode(data.slice(0,4)) === 'RIFF' && decoder.decode(data.slice(8,12)) === 'WEBP') return 'image/webp';
   return null;
 }
+// Keep the actual file bytes for photos larger than the gateway's per-request
+// limit. Only authenticated staff can stage parts, and only verified assembled
+// JPEG/PNG/WebP files become public media. No old image is overwritten.
+const photoUploadLimit = 20 * 1024 * 1024;
+const photoPartSize = 2_500_000;
+const stagedPhotoPrefix = 'store/v2/photo-parts/';
+async function photoDigest(data) {
+  return hex(await crypto.subtle.digest('SHA-256',data));
+}
+async function photoUpload(request,env,session) {
+  if (!/^application\/json(?:;|$)/i.test(request.headers.get('Content-Type') || '')) {
+    const data=await readBody(request,4_400_000), mime=recognizedImage(data);
+    if (!mime) reject(415,'Choose a JPEG, PNG or WebP image.');
+    const mediaId=randomId();
+    await env.BUCKET.put(imagePrefix+mediaId,data,{httpMetadata:{contentType:mime}});
+    return json({image:'/media/'+mediaId});
+  }
+  const form=await readForm(request,4_200_000);
+  const {action,uploadId,size,sha256,part,data}=form;
+  if (typeof uploadId!=='string' || !/^[a-f0-9]{32}$/.test(uploadId) ||
+      !Number.isSafeInteger(size) || size<=4_200_000 || size>photoUploadLimit ||
+      typeof sha256!=='string' || !/^[a-f0-9]{64}$/.test(sha256) ||
+      !['part','complete','cancel'].includes(action)) reject(400,'Invalid photo upload.');
+  const count=Math.ceil(size/photoPartSize);
+  const prefix=stagedPhotoPrefix+session.id+'/'+uploadId+'/'+sha256+'/';
+  const keys=Array.from({length:count},(_,i)=>prefix+i);
+  const mediaId=(await photoDigest(encoder.encode(session.id+':'+uploadId+':'+sha256))).slice(0,32);
+  const destination=imagePrefix+mediaId;
+  const clear=async()=>{await Promise.allSettled(keys.map(key=>env.BUCKET.delete(key)));};
+  if(action==='cancel') {await clear();return json({cancelled:true});}
+  const existing=await env.BUCKET.head(destination);
+  if(existing) {
+    if(existing.size!==size || existing.customMetadata?.sha256!==sha256)reject(409,'Photo upload conflicts with an existing file.');
+    if(action==='complete'){await clear();return json({image:'/media/'+mediaId});}
+    return json({received:true});
+  }
+  if(action==='part') {
+    if(!Number.isInteger(part)||part<0||part>=count||typeof data!=='string')reject(400,'Invalid photo part.');
+    const expected=Math.min(photoPartSize,size-part*photoPartSize);
+    if(data.length!==4*Math.ceil(expected/3))reject(400,'Invalid photo part size.');
+    let bytes;
+    try{bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));}catch{reject(400,'Invalid photo part.');}
+    if(bytes.length!==expected)reject(400,'Invalid photo part size.');
+    await env.BUCKET.put(keys[part],bytes,{httpMetadata:{contentType:'application/octet-stream'}});
+    return json({received:true});
+  }
+  const result=new Uint8Array(size);
+  for(let i=0;i<count;i++){
+    const object=await env.BUCKET.get(keys[i]);
+    if(!object)reject(409,'A photo part is missing. Retry the upload.');
+    const bytes=new Uint8Array(await object.arrayBuffer());
+    if(bytes.length!==Math.min(photoPartSize,size-i*photoPartSize))reject(409,'A photo part is incomplete.');
+    result.set(bytes,i*photoPartSize);
+  }
+  if(await photoDigest(result)!==sha256){await clear();reject(422,'Photo integrity check failed. Please upload the original again.');}
+  const mime=recognizedImage(result);
+  if(!mime){await clear();reject(415,'Choose a JPEG, PNG or WebP image.');}
+  const saved=await env.BUCKET.put(destination,result,{onlyIf:new Headers({'If-None-Match':'*'}),httpMetadata:{contentType:mime},customMetadata:{sha256}});
+  if(!saved){
+    const prior=await env.BUCKET.head(destination);
+    if(!prior || prior.size!==size || prior.customMetadata?.sha256!==sha256)reject(409,'Photo publication conflicted. Retry the upload.');
+  }
+  await clear();
+  return json({image:'/media/'+mediaId});
+}
 async function getCatalogue(env, initial) {
   const saved = await env.BUCKET.get(catalogueKey);
   if (!saved && env.REQUIRE_STORED_CATALOGUE) reject(503, 'The live inventory is temporarily unavailable. Please try again shortly.');
@@ -256,13 +321,7 @@ export async function handleInventory(request, env, initial) {
     if (path==='/api/items' && request.method==='GET') return json((await getCatalogue(env,initial)).items.filter(item => !item.archived));
     if (path==='/api/items' && request.method==='POST') return await saveListings([await readForm(request)],env,initial,true);
     if (path==='/api/items/push' && request.method==='POST') return await saveListings((await readForm(request,1024*1024)).changes,env,initial);
-    if (path==='/api/images' && request.method==='POST') {
-      const data=await readBody(request,5*1024*1024), mime=recognizedImage(data);
-      if (!mime) reject(415,'Choose a JPEG, PNG or WebP image.');
-      const mediaId=randomId();
-      await env.BUCKET.put(imagePrefix+mediaId,data,{httpMetadata:{contentType:mime}});
-      return json({image:'/media/'+mediaId});
-    }
+    if (path==='/api/images' && request.method==='POST') return await photoUpload(request,env,session);
     reject(404,'Unknown route.');
   } catch (error) {
     if (error instanceof FormError) return json({error:error.message},error.status,error.headers);
