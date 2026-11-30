@@ -40,7 +40,7 @@ window.LemrixCollection=(()=>{
     const availableCopies = item.copies.filter(copy => !copy.sold && !copy.reserved);
     return Math.min(item.quantity, availableCopies.length);
   }
-  const kind=item=>item.card?.productType || (item.category==='Singles'?'card':item.category==='Packs'?'pack':'accessory');
+  const kind=item=>item.card?.productType || (item.category==='Singles'?'card':item.category==='Slabs'?'slab':item.category==='Packs'?'pack':'accessory');
   const badge=item=>[item.card?.grader,item.card?.grade].filter(Boolean).join(' ');
   function amount(item) {
     if (!item.copies?.length) return item.cents;
@@ -153,9 +153,10 @@ window.LemrixCollection=(()=>{
   function paintFace(){
     const src=side==='back'?back:front;
     for(const b of faces.children)b.setAttribute('aria-pressed',String(b.dataset.side===side));
-    for(const key of ['detail-art','closeup-art']){
-      const img=id(key);img.src=src;img.alt=key==='detail-art'?current.name+' · '+side:'';
-    }
+    const img=id('detail-art');
+    if(img.getAttribute('src')!==src)img.src=src;
+    img.alt=current.name+' · '+side;
+    id('closeup').dataset.photo=src.startsWith('/media/')?'uploaded':'illustration';
     const zoom=id('closeup');zoom.setAttribute('aria-pressed','false');zoom.setAttribute('aria-label',window.shopEditor?.active?'Edit '+side+' photo':'Zoom '+side+' photo');
     zoom.style.removeProperty('--zoom-point');
   }
@@ -179,10 +180,5 @@ window.LemrixCollection=(()=>{
   for(const b of faces.children)b.onclick=()=>{
     side=b.dataset.side;paintFace();document.dispatchEvent(new CustomEvent('lemrix-photo-face',{detail:side}));
   };
-  const zoom=id('closeup');
-  zoom.addEventListener('pointermove',e=>{
-    if(zoom.getAttribute('aria-pressed')!=='true')return;
-    const r=zoom.getBoundingClientRect();zoom.style.setProperty('--zoom-point',Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100))+'% '+Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))+'%');
-  });
   return {apply,sync,inspect,badge,stockCount,amount,photoFace:()=>side,selectedSet:()=>params().get('set')};
 })();

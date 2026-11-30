@@ -196,6 +196,7 @@ window.LemrixInlineEditor = function createInlineEditor({read, write, toggleRemo
       wrap.append(group);
     };
     add('name','Product name',row.name,{required:true,max:100});
+    add('category','Category',row.category,{required:true});
     add('format','Format',row.format,{max:100});
     (row.copies || [row]).forEach((copy,index)=>{
       const label=row.copies?copyName(index)+' price (AUD)':'Price (AUD)';
@@ -248,8 +249,10 @@ window.LemrixInlineEditor = function createInlineEditor({read, write, toggleRemo
   }
   function detail(item,defaultAvailability) {
     const row=read(item.id).row;
-    const family=el('detail-family');const currency=family.textContent.split(' / ')[1] || 'AUD';
-    family.replaceChildren(control(item,'category','Product category',row.category,{required:true}),' / '+currency);
+    const family=el('detail-family');
+    const categoryLabel=document.createElement('label');categoryLabel.className='edit-category';
+    categoryLabel.append('Category',control(item,'category','Product category',row.category,{required:true}));
+    family.replaceChildren(categoryLabel);
     el('detail-name').replaceChildren(control(item,'name','Product name',row.name,{max:100,required:true,multiline:true}));
     const count=document.createElement('span');count.id='inline-stock-count';
     el('detail-format').replaceChildren(control(item,'format','Product format',row.format,{max:100,placeholder:'Format'}),count);

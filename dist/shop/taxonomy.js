@@ -1,7 +1,7 @@
 // Shop-wide choices are edited by staff, including choices that no listing uses yet.
 window.LemrixTaxonomy = (() => {
   const fields = {
-    category: ['category', 60, ['Singles', 'Packs', 'Accessories']],
+    category: ['category', 60, ['Singles', 'Slabs', 'Packs', 'Accessories']],
     set: ['set', 120],
     series: ['era / series', 100],
     grader: ['grading company', 24, ['PSA', 'CGC', 'BGS', 'ARK']],

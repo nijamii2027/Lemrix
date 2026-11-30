@@ -148,3 +148,18 @@ html[data-motion="reduced"] .catalogue-add :is(.catalogue-add-mark,.catalogue-ad
 .shop-editing .closeup{cursor:pointer}
 .shop-editing .closeup .zoom-mark{display:none}
 @media(max-width:550px){.editable-tile .browse-edit-fields{grid-template-columns:minmax(0,1fr)}}
+
+/* Explicit category fields in every staff view. */
+#detail .edit-category{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font:700 .85rem/1.4 DM,system-ui,sans-serif;text-transform:none;letter-spacing:0}
+#detail .edit-category select{min-height:40px;padding:.45rem .65rem;border:1px solid #bcc4d1;background:#fff;border-radius:.45rem;color:var(--ink);font:500 1rem/1.35 DM,system-ui,sans-serif;text-transform:none;letter-spacing:0;max-width:100%}
+#detail #edit-hero-photo{inset:auto;bottom:10px;left:50%;transform:translateX(-50%);width:max-content;max-width:95%;padding:.5rem .9rem;background:#fff;border:1px solid #c7ccd7;border-radius:2rem;font-weight:700;z-index:2}
+#detail #edit-hero-photo span{position:static;transform:none;padding:0;border:0;background:none}
+.shop-editing #detail .detail-actions,.shop-editing #detail #checkout-note,.shop-editing #detail #checkout-status,.shop-editing #detail #inline-stock-count{display:none}
+.shop-editing #detail .detail-heading h1 textarea{font-size:inherit;line-height:1.06}
+.shop-editing #detail-price input{font-size:inherit;width:auto;max-width:min(12ch,100%)}
+.shop-editing #showroom .caption{width:min(100%,38rem)}
+.shop-editing #showroom .gallery{height:clamp(180px,37svh,400px)}
+.shop-editing #showroom .caption .featured-meta{display:none}
+.shop-editing .browse-edit-fields select{cursor:pointer}
+#photo-quality{font-size:.85rem;font-weight:700;color:var(--navy);margin:.5rem 0}
+#crop-proof{display:block;width:100%;height:auto;max-height:45vh;object-fit:contain;background:#f0f1f3}

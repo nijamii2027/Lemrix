@@ -63,15 +63,18 @@ assert.equal(created.backImage,back);assert.equal(created.image,front);
 const catalogue=await (await call('/shop/catalogue.js')).text();assert.ok(catalogue.includes(back));
 // Editing storefront copy must preserve the front and back and any stock data.
 const availability='Available for collection.\nBring your order number.';
-const edited={...change(created),availability,notes:'Silver label.',quantity:3};
+const edited={...change(created),category:'Slabs',availability,notes:'Silver label.',quantity:3};
 assert.equal((await push([edited])).status,200);
 const updated=(await items()).find(item=>item.id===newId);
 assert.equal(updated.availability,availability);
+assert.equal(updated.category,'Slabs','Staff can reclassify an existing listing');
+assert.deepEqual(updated.card,card,'Category changes preserve card details');
 assert.equal(updated.notes,edited.notes);
 assert.equal(updated.quantity,3);
 assert.deepEqual([updated.image,updated.backImage],[front,back]);
 const publicCatalogue=await (await call('/shop/catalogue.js')).text();
 assert.ok(publicCatalogue.includes(JSON.stringify(availability)));
+assert.equal((await (await call('/shop/catalogue.js',undefined,{Accept:'application/json'})).json()).find(item=>item.id===newId).category,'Slabs','Published category matches staff edit');
 // Clients with an older form omit the optional copy. An intentional clear
 // from the inline editor restores the automatic availability message.
 const {availability:ignored,...legacy}=change(updated);

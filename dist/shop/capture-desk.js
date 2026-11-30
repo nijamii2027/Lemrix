@@ -2,12 +2,12 @@ window.LemrixCapture = function createDesk(form) {
   const id=s=>document.getElementById(s);
   const field=s=>form.elements.namedItem(s);
   const names=['set','series','cardNumber','language','grader','grade','certificate','year','itemCondition','productType'];
-  const groups={card:'Singles',slab:'Singles',pack:'Packs',box:'Packs',accessory:'Accessories'};
+  const groups={card:'Singles',slab:'Slabs',pack:'Packs',box:'Packs',accessory:'Accessories'};
   const thumbs=[...form.querySelectorAll('[data-capture]')];
   const key=face=>copy+':'+face;
   const entries=new Map(), incoming=new Map(), suggested=new Map();
   const directory=()=>window.LemrixSets||[];
-  let kindWasSet=false,cameraGeneration=0,correction,previewing=false,shutterBusy=false;
+  let kindWasSet=false,categoryWasSet=false,cameraGeneration=0,correction,previewing=false,shutterBusy=false;
   let item,copy=0,side='front',epoch=0,scanEpoch=0,loading=0,stream,cleanup,changed,scanTimer;
   function tell(value){id('capture-hint').textContent=value;}
   function stop() {
@@ -25,11 +25,11 @@ window.LemrixCapture = function createDesk(form) {
     entries.forEach(discard);entries.clear();incoming.clear();suggested.clear();correction=null;previewing=false;shutterBusy=false;
   }
   function open(row,markDirty,copyIndex=0,face='front') {
-    reset();item=row;kindWasSet=!!row;changed=markDirty;copy=row?.copies?.[copyIndex]?copyIndex:0;side=face==='back'?'back':'front';
+    reset();item=row;kindWasSet=!!row;categoryWasSet=!!row;changed=markDirty;copy=row?.copies?.[copyIndex]?copyIndex:0;side=face==='back'?'back':'front';
     for (const n of ['category', ...names].filter(window.LemrixTaxonomy.has)) {
       window.LemrixTaxonomy.attach(field(n), n, n === 'category' ? (row?.category || 'Singles') : row?.card?.[n]);
     }
-    for(const n of names.filter(name=>!window.LemrixTaxonomy.has(name)))field(n).value=row?.card?.[n] || (n==='productType'? (row?.category==='Packs'?'pack':row?.category==='Accessories'?'accessory':'card'):'');
+    for(const n of names.filter(name=>!window.LemrixTaxonomy.has(name)))field(n).value=row?.card?.[n] || (n==='productType'? (row?.category==='Slabs'?'slab':row?.category==='Packs'?'pack':row?.category==='Accessories'?'accessory':'card'):'');
     if(!row)field('quantity').value='1';
     const select=id('capture-copy');
     select.replaceChildren(...(row?.copies||[]).map((c,i)=>new Option('Copy '+String.fromCharCode(65+i)+' · '+c.condition,i)));
@@ -55,16 +55,20 @@ window.LemrixCapture = function createDesk(form) {
     id('desk-shutter').textContent='Capture '+side;id('desk-shutter').disabled=shutterBusy;
     if(cur!==correction){
       cleanup?.();cleanup=null;correction=cur;previewing=false;
-      if(cur?.prepared)cleanup=window.LemrixPhoto.mountCorrection(id('crop-corners'),cur.prepared,()=>refreshPhoto(cur));
+      if(cur?.prepared)cleanup=window.LemrixPhoto.mountCorrection(id('crop-corners'),cur.prepared,()=>{if(cur.crop)refreshPhoto(cur);});
     }
     const result=id('crop-proof');
     if(cur?.url && result.getAttribute('src')!==cur.url)result.src=cur.url;
     if(!cur?.url)result.removeAttribute('src');
-    id('crop-corners').hidden=previewing;result.hidden=!previewing;
+    id('crop-corners').hidden=previewing || !cur?.crop;result.hidden=!!cur?.crop && !previewing;
+    id('crop-preview-toggle').hidden=!cur?.crop;
     id('crop-preview-toggle').textContent=previewing?'Adjust crop':'Preview result';
     id('crop-preview-toggle').setAttribute('aria-pressed',String(previewing));
     if(cur?.prepared){
       id('desk-balance').checked=cur.balance;
+      id('desk-crop').checked=cur.crop;
+      const source=cur.prepared;
+      id('photo-quality').textContent=source.keepsOriginal(cur.rotation,cur.balance,cur.crop)?'Original photo preserved · '+source.originalWidth+' × '+source.originalHeight+' px':(cur.crop?'Optional crop · ':'High-quality export · ')+source.sourceWidth+' × '+source.sourceHeight+' px source';
     }
   }
   const toBlob=canvas=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Could not prepare the image.')),'image/jpeg',.94));
@@ -75,7 +79,7 @@ window.LemrixCapture = function createDesk(form) {
       // Consecutive keyboard nudges or rotations only export the last pose.
       await new Promise(resolve=>setTimeout(resolve,65));
       if(at!==epoch || seq!==entry.seq || entries.get(entry.slot)!==entry)return;
-      const blob=await entry.prepared.proof(entry.rotation,entry.balance);
+      const blob=await entry.prepared.proof(entry.rotation,entry.balance,entry.crop);
       if(at!==epoch || seq!==entry.seq || entries.get(entry.slot)!==entry)return;
       const oldUrl=entry.url;
       entry.blob=blob;entry.url=URL.createObjectURL(blob);paint();
@@ -86,14 +90,14 @@ window.LemrixCapture = function createDesk(form) {
   async function ingest(file,fromCamera=false,face=side){
     if(!file)return;
     const at=epoch,slot=key(face);
-    const entry={slot,prepared:null,url:null,blob:null,rotation:0,balance:false,seq:0};
+    const entry={slot,prepared:null,url:null,blob:null,rotation:0,balance:false,crop:false,seq:0};
     incoming.set(slot,entry);loading++;changed();scanEpoch++;clearTimeout(scanTimer);
     tell('Finding the product edges…');
     try{
       const kind=kindWasSet?field('productType').value:'auto';
       entry.prepared=await window.LemrixPhoto.openPhoto(file,kind==='pack'?'box':kind);
       if(epoch!==at || incoming.get(slot)!==entry)return;
-      entry.blob=await entry.prepared.proof(0,false);
+      entry.blob=await entry.prepared.proof(0,false,false);
       if(epoch!==at || incoming.get(slot)!==entry)return;
       entry.url=URL.createObjectURL(entry.blob);
       const previousEntry=entries.get(slot);
@@ -101,7 +105,7 @@ window.LemrixCapture = function createDesk(form) {
       if(fromCamera && side===face && face==='front')side='back';
       paint();discard(previousEntry);
       tell(fromCamera && side==='back' && face==='front'?'Front ready. Capture the back.':
-        entry.prepared.confidence<.55?'Check the four crop corners before saving.':'Photo ready. Adjust the corners if needed.');
+        'Photo ready. Original framing kept. Enable Crop only if you need it.');
       if(!item)scanTimer=setTimeout(readLabel,450);
     }catch(e){if(at===epoch && incoming.get(slot)===entry)tell(e.message||'Could not read this photo.');}
     finally{
@@ -112,7 +116,7 @@ window.LemrixCapture = function createDesk(form) {
   function applySuggestions(fields,before) {
     const accepted=[];
     for(const [n,raw] of Object.entries(fields||{})) {
-      if(kindWasSet && (n==='productType'||n==='category'))continue;
+      if((kindWasSet && (n==='productType'||n==='category')) || (categoryWasSet && n==='category'))continue;
       if(!raw||!['name','category','format',...names].includes(n))continue;
       const input=field(n),value=String(raw);
       if(!input||input.value!==before[n])continue;
@@ -186,10 +190,12 @@ window.LemrixCapture = function createDesk(form) {
   id('desk-upload').onclick=()=>id('desk-file').click();id('mobile-pick').onclick=()=>id('desk-mobile').click();
   for(const name of ['desk-file','desk-mobile'])id(name).onchange=e=>{const file=e.target.files[0];e.target.value='';ingest(file,name==='desk-mobile');};
   id('crop-preview-toggle').onclick=()=>{previewing=!previewing;paint();};
+  id('desk-crop').onchange=e=>{const entry=entries.get(key(side));if(entry){entry.crop=e.target.checked;previewing=false;paint();refreshPhoto(entry);}};
   id('desk-balance').onchange=e=>{const entry=entries.get(key(side));if(entry){entry.balance=e.target.checked;refreshPhoto(entry);}};
   id('desk-rotate').onclick=()=>{const entry=entries.get(key(side));if(entry){entry.rotation=(entry.rotation+1)%4;refreshPhoto(entry).then(readLabel);}};
   id('read-label').onclick=readLabel;
-  field('productType').onchange=()=>{kindWasSet=true;window.LemrixTaxonomy.selectValue(field('category'),groups[field('productType').value]);};
+  field('category').addEventListener('change',()=>{categoryWasSet=true;});
+  field('productType').onchange=()=>{kindWasSet=true;if(!categoryWasSet)window.LemrixTaxonomy.selectValue(field('category'),groups[field('productType').value]);};
   field('set').addEventListener('change',()=>{const match=directory().find(s=>s.name===field('set').value && (!field('language').value||s.language===field('language').value));if(match)window.LemrixTaxonomy.selectValue(field('series'),match.series);});
   function validate(){
     if(loading || [...entries.values()].some(v=>!v.blob))return 'Wait for the crop to finish or replace the unreadable photo.';

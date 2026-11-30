@@ -66,7 +66,8 @@
   }
   async function loadEditor() {
     const files = ['set-directory.js','taxonomy.js','photo-studio.js','scan-reader.js','capture-desk.js','inline-editor.js'];
-    await Promise.all(files.map(loadShopScript));
+    const updated=new Set(['taxonomy.js','photo-studio.js','scan-reader.js','capture-desk.js','inline-editor.js']);
+    await Promise.all(files.map(file=>loadShopScript(updated.has(file)?file+'?v=5':file)));
     desk ||= window.LemrixCapture(form);
     inline ||= window.LemrixInlineEditor({read,write,toggleRemoval,busy:()=>busy});
   }
@@ -98,7 +99,7 @@
       tile.className='editable-tile';
       const art=link.querySelector('.tile-art');
       const photo=document.createElement('button');
-      photo.type='button';photo.className='tile-art edit-tile-photo';
+      photo.type='button';photo.className='tile-art edit-tile-photo';photo.dataset.photo=art.dataset.photo;
       photo.setAttribute('aria-label','Edit photos for '+item.name);
       const label=document.createElement('span');label.className='photo-caption';label.textContent='Edit photos';
       photo.append(...art.childNodes,label);

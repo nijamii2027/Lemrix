@@ -9,20 +9,20 @@
   <link rel="icon" href="../assets/lemrix-logo.webp" type="image/webp">
   <link rel="preload" href="../assets/dm-sans-700.woff2" as="font" type="font/woff2" crossorigin>
   <script src="../motion.js"></script>
-  <link rel="stylesheet" href="shop.css">
+  <link rel="stylesheet" href="shop.css?v=5">
   <link rel="stylesheet" href="offers.css">
   <link rel="stylesheet" href="../store-transition.css">
   <script src="../store-transition.js"></script>
   <script>window.products = [];</script>
   <script defer src="catalogue.js" onerror="window.catalogueLoadFailed = true"></script>
   <script defer src="offers.js"></script>
-  <script defer src="collection.js"></script>
+  <script defer src="collection.js?v=5"></script>
   <script defer src="rewards.js?v=2"></script>
   <script defer src="logo-peek.js"></script>
   <script defer src="cart.js?v=2"></script>
-  <script defer src="shop.js?v=2"></script>
-  <script defer src="editor.js"></script>
-  <link rel="stylesheet" href="editor.css">
+  <script defer src="shop.js?v=5"></script>
+  <script defer src="editor.js?v=5"></script>
+  <link rel="stylesheet" href="editor.css?v=5">
   <link rel="stylesheet" href="collectors.css?v=3">
   <link rel="stylesheet" href="logo-peek.css">
 </head>
@@ -64,6 +64,7 @@
           <button type="button" data-category="All items" aria-pressed="true">All items</button>
           <button type="button" data-category="recently-added" aria-pressed="false">Recently added</button>
           <button type="button" data-category="Singles" aria-pressed="false">Singles</button>
+          <button type="button" data-category="Slabs" aria-pressed="false">Slabs</button>
           <button type="button" data-category="Packs" aria-pressed="false">Packs</button>
           <button type="button" data-category="Accessories" aria-pressed="false">Accessories</button>
         </nav>
@@ -143,7 +144,7 @@
     </section>
     <article id="detail" hidden>
       <div class="detail-mast">
-        <div class="detail-object"><img id="detail-art" alt=""><button id="edit-hero-photo" type="button" class="edit-photo-hit" aria-label="Edit product photos" hidden><span>Edit photos</span></button></div>
+        <div class="detail-object"><button class="closeup" type="button" id="closeup" aria-pressed="false" aria-haspopup="dialog" aria-label="Zoom product photo"><img id="detail-art" alt="" decoding="async"><i class="zoom-mark" aria-hidden="true"></i></button><button id="edit-hero-photo" type="button" class="edit-photo-hit" aria-label="Edit product photos" hidden><span>Edit photos</span></button></div>
         <div id="photo-faces" hidden role="group" aria-label="Product photos"><button type="button" data-side="front" aria-pressed="true">Front</button><button type="button" data-side="back" aria-pressed="false">Back</button></div>
       </div>
       <div class="detail-wrap">
@@ -155,10 +156,9 @@
           <button type="button" id="add-to-cart" class="action cart-action"><i class="bag-icon" aria-hidden="true"></i><span id="cart-label">Add to cart</span></button></div><small id="checkout-note" hidden></small><p id="checkout-status" role="status" hidden></p></div>
         </div>
         <div class="detail-body">
-          <div class="product-inspection"><button class="closeup" type="button" id="closeup" aria-pressed="false" aria-label="Zoom artwork"><img id="closeup-art" alt=""><i class="zoom-mark" aria-hidden="true"></i></button>
-          </div>
-          <div class="detail-notes"><dl id="card-facts" hidden></dl>
+          <div class="detail-notes">
             <p id="detail-description"></p>
+            <dl id="card-facts" hidden></dl>
             <section class="condition-panel" id="condition-panel" hidden aria-labelledby="condition-heading">
               <h2 id="condition-heading">Inspect a copy</h2>
               <fieldset class="copies"><legend>Available copies</legend><div id="copy-options"></div></fieldset>
@@ -307,10 +307,10 @@
     <div class="desk-sides" role="group" aria-label="Choose photo side"><button type="button" data-capture="front" aria-pressed="true"><img alt="" hidden><span>Front</span></button><button type="button" data-capture="back" aria-pressed="false"><img alt="" hidden><span>Back</span></button></div>
     <div class="desk-actions"><button type="button" id="camera-start">Use camera</button><button type="button" id="mobile-pick" hidden>Device camera</button><button type="button" id="desk-upload">Upload photo</button><input id="desk-file" type="file" accept="image/jpeg,image/png,image/webp" hidden><input id="desk-mobile" type="file" accept="image/*" capture="environment" hidden></div>
     <div id="live-capture" hidden><label id="camera-picker" hidden>Camera<select id="desk-camera"></select></label><video id="desk-video" playsinline muted></video><div class="desk-actions"><button type="button" id="desk-shutter">Capture front</button><button type="button" id="camera-stop">Close camera</button></div></div>
-    <div id="crop-review" hidden><div id="crop-corners"></div><img id="crop-proof" alt="Standardised product photo preview" hidden><div class="desk-actions"><button type="button" aria-pressed="false" id="crop-preview-toggle">Preview result</button><button type="button" id="desk-rotate">Rotate 90°</button><label><input type="checkbox" id="desk-balance">Balance lighting</label></div></div>
+    <div id="crop-review" hidden><p id="photo-quality" role="status"></p><div id="crop-corners" hidden></div><img id="crop-proof" alt="Product photo preview" hidden><div class="desk-actions"><label><input type="checkbox" id="desk-crop"> Crop / straighten (optional)</label><button type="button" aria-pressed="false" id="crop-preview-toggle">Preview result</button><button type="button" id="desk-rotate">Rotate 90°</button><label><input type="checkbox" id="desk-balance">Balance lighting</label></div></div>
     <p id="capture-hint" class="sub" role="status"></p><button type="button" class="secondary" id="read-label" hidden>Read label again</button>
   </section>
-  <label>Product name<input name="name" maxlength="100" required></label><label>Description<textarea name="description" rows="3" maxlength="3000" required></textarea></label><div class="cols"><label>Category<select name="category"><option>Singles</option><option>Packs</option><option>Accessories</option></select></label><label><span id="new-quantity-label">Stock quantity</span><input placeholder="Unset" name="quantity" type="number" inputmode="numeric" min="0" max="1000000" step="1"></label></div><div class="cols"><label>Format<input name="format" maxlength="100"></label><label>Collection<select name="collection"><option value="">Main collection</option><option value="recently-added">Recently added</option><option value="pre-orders">Pre-orders</option></select></label></div><label id="new-dispatch" hidden>Expected dispatch date<input type="date" name="preorderDispatch"><small>Leave blank to keep pre-orders closed.</small></label><details open class="card-fields"><summary>Collector details</summary><div class="cols">
+  <label>Product name<input name="name" maxlength="100" required></label><label>Description<textarea name="description" rows="3" maxlength="3000" required></textarea></label><div class="cols"><label>Category<select name="category"><option>Singles</option><option>Slabs</option><option>Packs</option><option>Accessories</option></select></label><label><span id="new-quantity-label">Stock quantity</span><input placeholder="Unset" name="quantity" type="number" inputmode="numeric" min="0" max="1000000" step="1"></label></div><div class="cols"><label>Format<input name="format" maxlength="100"></label><label>Collection<select name="collection"><option value="">Main collection</option><option value="recently-added">Recently added</option><option value="pre-orders">Pre-orders</option></select></label></div><label id="new-dispatch" hidden>Expected dispatch date<input type="date" name="preorderDispatch"><small>Leave blank to keep pre-orders closed.</small></label><details open class="card-fields"><summary>Collector details</summary><div class="cols">
   <label>Set<select name="set"></select></label><label>Era / series<select name="series"></select></label>
   <label>Card number<input name="cardNumber" maxlength="35"></label><label>Language<select name="language"><option value="">Choose language</option><option>English</option><option>Japanese</option><option>Korean</option><option>Chinese</option><option>Other</option></select></label>
   <label>Grading company<select name="grader"></select></label><label>Grade<input name="grade" maxlength="30"></label>
@@ -319,6 +319,7 @@
   </div></details>
   <div id="prices" class="prices"></div><label>Design notes<textarea name="notes" maxlength="3000" rows="2"></textarea></label></div><div class="actions"><span id="form-status" class="sub" role="status"></span><label class="desk-next"><input type="checkbox" id="stage-next">Add another</label><button class="primary" id="save">Save changes</button></div></form>
   </dialog>
+<dialog id="photo-zoom" aria-labelledby="zoom-heading"><div class="zoom-toolbar"><div><h2 id="zoom-heading">Inspect photo</h2><p id="zoom-resolution" role="status"></p></div><button type="button" id="zoom-toggle" aria-pressed="true">Fit photo</button><button type="button" id="zoom-close" aria-label="Close photo">Close</button></div><div id="zoom-viewport" tabindex="0" aria-label="Scroll to inspect the full-resolution photo"><img id="zoom-image" alt=""></div></dialog>
 <dialog class="taxonomy-dialog" id="add-choice" aria-labelledby="add-choice-title">
   <form>
     <h2 id="add-choice-title">Add choice</h2>

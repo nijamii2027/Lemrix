@@ -2,7 +2,7 @@ const catalogueKey = 'store/v1/catalogue.json';
 const imagePrefix = 'store/v1/images/';
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-const categories = new Set(['Singles', 'Packs', 'Accessories']);
+const categories = new Set(['Singles', 'Slabs', 'Packs', 'Accessories']);
 const taxonomyKey = 'store/v1/taxonomy.json';
 const taxonomyLimits = {category:60, set:120, series:100, grader:24, language:40, itemCondition:80};
 async function taxonomyRoute(request, env) {

@@ -83,7 +83,7 @@
     const number=collector(header,isSlab)||collector(front,isSlab);
     if(number)fields.cardNumber=number;
     if(isSlab){
-      fields.category='Singles';fields.format='Graded card';
+      fields.category='Slabs';fields.format='Graded card';
       if(grader)fields.grader=grader==='BECKETT'?'BGS':grader;
       else if(hints.qrCertificate || (hints.redLabel && labelGrade && /\b\d{7,10}\b/.test(header+' '+back)))fields.grader='PSA';
       const inlineGrade=first(header,/(?:\b(?:PSA|CGC|BGS|SGC|ARK|GEM\s*MT|GEM\s*MINT|MINT|PRISTINE|NM-MT|NM\s+MT|EX-MT))\s*[:\-]?\s*(10|[1-9](?:\.5)?)(?![.\d])/i);
@@ -148,7 +148,7 @@
   }
   async function matchPrinting(result) {
     const f=result.fields;
-    if(f.category!=='Singles' || !f.cardNumber)return;
+    if(!['Singles','Slabs'].includes(f.category) || !f.cardNumber)return;
     const [num,denom]=f.cardNumber.split('/');
     const options=f.language==='English'?['en']:f.language==='Japanese'?['ja']:['en','ja'];
     const text=words([f.name,result.text].filter(Boolean).join(' '));

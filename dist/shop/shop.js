@@ -57,7 +57,7 @@ function browseSettings(hash = currentHash()) {
   }
   const params = new URLSearchParams(hash.slice(1));
   const filter = params.get('category');
-  const known = ['Packs', 'Singles', 'Accessories'].includes(filter) || products.some(item => item.category === filter);
+  const known = ['Packs', 'Singles', 'Slabs', 'Accessories'].includes(filter) || products.some(item => item.category === filter);
   const category = known ? filter : 'All items';
   const mode = (params.get('view') === 'catalogue' || hash==='#catalogue') ? 'catalogue' : 'showroom';
   return { mode, category };
@@ -99,6 +99,7 @@ function gallerySlot(item, index) {
   slot.className = 'slot';
   slot.dataset.pos = '2';
   slot.dataset.item = item.id;
+  slot.dataset.photo = item.image ? 'uploaded' : 'illustration';
   slot.style.setProperty('--delay', (-index * .69) + 's');
   if (item.category === 'Packs' && !item.image) {
     const pair = document.createElement('span');
@@ -153,6 +154,7 @@ function selectProduct(item, list = filteredProducts()) {
     if(slot.getAttribute('aria-label')!==label)slot.setAttribute('aria-label',label);
   }
   byId('featured-title').textContent = item.name;
+  byId('featured-title').classList.toggle('long-title',item.name.length>36);
   byId('featured-format').textContent = itemFormat(item);
   byId('featured-price').textContent = listingPrice(item);
   byId('featured-detail').href = detailHash(item);
@@ -174,6 +176,7 @@ function tileFor(item, index) {
   link.className = 'tile';
   const art = document.createElement('div');
   art.className = 'tile-art';
+  art.dataset.photo = item.image ? 'uploaded' : 'illustration';
   art.append(createImage(item, index === 0 ? 'eager' : 'lazy'));
   const grade=window.LemrixCollection.badge(item);
   if(grade){const badge=document.createElement('span');badge.className='grade-badge';badge.textContent=grade;art.append(badge);}
@@ -206,7 +209,7 @@ function addProductTile() {
   return button;
 }
 
-const coreCategories = new Set(['Singles','Packs','Accessories','All items']);
+const coreCategories = new Set(['Singles','Slabs','Packs','Accessories','All items']);
 let categoryMenuKey;
 function syncCategoryMenu() {
   const menu = byId('categories');
@@ -574,7 +577,6 @@ if (products.some(p => p.checkoutMode === 'live' || p.checkoutMode === 'off')) {
 }
 function renderDetail(item) {
   byId('browse').hidden = true;
-  byId('detail').hidden = false;
   byId('edit-hero-photo').hidden = !window.shopEditor?.active;
   const back = history.state?.lemrixCollection || lastBrowseHash || '#showroom';
   byId('back-link').setAttribute('href', back);
@@ -605,6 +607,7 @@ function renderDetail(item) {
   updateCartState();
   window.shopEditor?.renderDetail(item,defaultAvailability);
   document.title = item.name + ' · Lemrix TCG shop';
+  byId('detail').hidden = false;
 }
 
 function renderRoute(event) {
@@ -764,12 +767,35 @@ byId('add-to-cart').addEventListener('click', () => {
   cart.add(detailItem.id,detailItem.copies ? copySelection.get(detailItem.id) ?? 0 : null);
   updateCartState();
 });
-byId('closeup').addEventListener('click', e => {
-  const button = e.currentTarget;
+// Zoom uses the exact same full-resolution file as the visible product.
+const zoomDialog=byId('photo-zoom'),zoomImage=byId('zoom-image'),zoomViewport=byId('zoom-viewport');
+let actualPixels=false;
+function sizeZoom() {
+  const actual=actualPixels && zoomImage.naturalWidth>0;
+  const dpr=Math.max(1,window.devicePixelRatio||1);
+  zoomImage.style.width=actual?zoomImage.naturalWidth/dpr+'px':'';
+  zoomImage.style.height=actual?zoomImage.naturalHeight/dpr+'px':'';
+  zoomImage.classList.toggle('actual-pixels',actual);
+  byId('zoom-toggle').textContent=actualPixels?'Fit photo':'Actual pixels';
+  byId('zoom-toggle').setAttribute('aria-pressed',String(actualPixels));
+  byId('zoom-resolution').textContent=zoomImage.naturalWidth?zoomImage.naturalWidth+' × '+zoomImage.naturalHeight+' px':'Loading photo…';
+}
+zoomImage.addEventListener('load',sizeZoom);
+zoomImage.addEventListener('error',()=>{byId('zoom-resolution').textContent='Photo could not load.';});
+byId('zoom-toggle').onclick=()=>{actualPixels=!actualPixels;sizeZoom();zoomViewport.scrollTo(0,0);};
+byId('zoom-close').onclick=()=>zoomDialog.close();
+zoomDialog.addEventListener('close',()=>{zoomImage.removeAttribute('src');byId('closeup').setAttribute('aria-pressed','false');});
+byId('closeup').addEventListener('click', () => {
+  if (!detailItem) return;
   if (window.shopEditor?.active) { window.shopEditor.openPhotos(detailItem, copySelection.get(detailItem.id), window.LemrixCollection.photoFace()); return; }
-  const zoomed = button.getAttribute('aria-pressed') !== 'true';
-  button.setAttribute('aria-pressed', String(zoomed));
-  button.setAttribute('aria-label', zoomed ? 'Zoom out' : 'Zoom artwork');
+  const image=byId('detail-art');
+  if (!image.getAttribute('src'))return;
+  actualPixels=true;
+  zoomImage.alt=image.alt;
+  zoomImage.src=image.currentSrc||image.src;
+  byId('closeup').setAttribute('aria-pressed','true');
+  zoomDialog.showModal();
+  sizeZoom();zoomViewport.scrollTo(0,0);
 });
 function renderSearch() {
   const query = byId('search-field').value.trim().toLowerCase();
@@ -827,49 +853,21 @@ searchDialog.addEventListener('click', e => {
   const box = searchDialog.getBoundingClientRect();
   if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) dismissSearch();
 });
-function artworkFor(id) {
-  if (detailItem) return byId('detail-art');
-  if (!byId('catalogue').hidden) {
-    return byId('tiles').querySelector('a[href="#item/' + id + '"] img');
-  }
-  const slot = slots.get(id);
-  return slot && slot.dataset.pos === '0' ? slot.firstElementChild : null;
-}
-
-let activeTransition;
-let navigationVersion = 0;
-let transitionArtwork = null;
+// Render item text and controls immediately, without a snapshot or image decode.
+let routeAnimation;
 function transitionRoute(event) {
   const hash = currentHash();
   if (event.newURL && new URL(event.newURL).hash !== hash) return;
-  const version = ++navigationVersion;
-  activeTransition?.skipTransition();
-  if (transitionArtwork) transitionArtwork.style.viewTransitionName = '';
-  transitionArtwork = null;
-  const changesItem = hash.startsWith('#item/') || !!detailItem;
-  if (!changesItem || !document.startViewTransition || (window.LemrixMotion || window.matchMedia('(prefers-reduced-motion: reduce)')).matches) {
-    renderRoute(event);
-    return;
+  const previousItem = detailItem?.id;
+  routeAnimation?.cancel();
+  renderRoute(event);
+  const reduced = (window.LemrixMotion || window.matchMedia('(prefers-reduced-motion: reduce)')).matches;
+  if (detailItem && detailItem.id !== previousItem && !reduced) {
+    routeAnimation = byId('detail-art').animate?.(
+      [{opacity:.92,transform:'translateY(5px)'},{opacity:1,transform:'none'}],
+      {duration:210,easing:'cubic-bezier(.22,.75,.18,1)'}
+    );
   }
-  const match = hash.match(/^#item\/([\w-]+)(?:\?copy=\d+)?$/);
-  const productId = match ? match[1] : (detailItem?.id || selectedId);
-  const oldArtwork = artworkFor(productId);
-  transitionArtwork = oldArtwork;
-  if (oldArtwork) oldArtwork.style.viewTransitionName = 'collection-artwork';
-  const transition = document.startViewTransition(() => {
-    if (version !== navigationVersion || hash !== currentHash()) return;
-    if (oldArtwork) oldArtwork.style.viewTransitionName = '';
-    renderRoute(event);
-    transitionArtwork = artworkFor(productId);
-    if (transitionArtwork) transitionArtwork.style.viewTransitionName = 'collection-artwork';
-  });
-  activeTransition = transition;
-  transition.finished.finally(() => {
-    if (activeTransition !== transition) return;
-    if (transitionArtwork) transitionArtwork.style.viewTransitionName = '';
-    transitionArtwork = null;
-    activeTransition = null;
-  });
 }
 window.addEventListener('hashchange', transitionRoute);
 renderRoute();

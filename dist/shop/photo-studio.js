@@ -3,6 +3,9 @@
 globalThis.LemrixPhoto = (() => {
   'use strict';
   const MAT = '#eff1f3';
+  const MAX_UPLOAD = 4_200_000;
+  const ORIGINAL_TYPES = new Set(['image/jpeg','image/png','image/webp']);
+  const canKeepOriginal = (file,turns,balance,crop) => !crop && !turns && !balance && file.size<=MAX_UPLOAD && ORIGINAL_TYPES.has(file.type);
   const inWorker=typeof document==='undefined';
   const scriptUrl=inWorker?null:document.currentScript?.src;
   const limit = (n,a,b) => Math.max(a,Math.min(b,n));
@@ -211,15 +214,16 @@ globalThis.LemrixPhoto = (() => {
     const bitmap=await decode(file);
     try{
       if(Math.min(bitmap.width,bitmap.height)<20)throw new Error('The photo is too small. Capture the product again.');
-      const ratio=Math.min(1,2200/Math.max(bitmap.width,bitmap.height));
+      const ratio=Math.min(1,6000/Math.max(bitmap.width,bitmap.height),Math.sqrt(24_000_000/(bitmap.width*bitmap.height)));
       const source=canvas(bitmap.width*ratio,bitmap.height*ratio),ctx=source.getContext('2d',{willReadFrequently:true});
       ctx.fillStyle=MAT;ctx.fillRect(0,0,source.width,source.height);
+      ctx.imageSmoothingQuality='high';
       ctx.drawImage(bitmap,0,0,source.width,source.height);
       const scale=Math.min(1,360/Math.max(source.width,source.height));
       const probe=canvas(source.width*scale,source.height*scale),sample=probe.getContext('2d',{willReadFrequently:true});
       sample.drawImage(source,0,0,probe.width,probe.height);
       const found=detect(sample.getImageData(0,0,probe.width,probe.height),['card','slab','box','accessory'].includes(kind)?kind:'auto');
-      return {...found,source,detectedCorners:found.corners.map(p=>({...p}))};
+      return {...found,source,originalWidth:bitmap.width,originalHeight:bitmap.height,sourceWidth:source.width,sourceHeight:source.height,detectedCorners:found.corners.map(p=>({...p}))};
     }finally{bitmap.close?.();}
   }
 
@@ -289,23 +293,14 @@ globalThis.LemrixPhoto = (() => {
     if(flat){
       const w=(length(points[0],points[1])+length(points[2],points[3]))/2;
       const h=(length(points[1],points[2])+length(points[3],points[0]))/2;
-      const factor=Math.min(1,1800/Math.max(w,h));
+      const factor=Math.min(1,6000/Math.max(w,h),Math.sqrt(24_000_000/(w*h)));
       let width=w*factor,height=h*factor;
-      // Oblique shots can make a tall slab look almost square even after
-      // its edges are straightened. Use the supplied standard slab silhouette
-      // for visibly convergent sides, and retain a flat holder's own aspect.
-      const aspect=Math.min(w/h,h/w),standard=kind==='card'?63/88:.595;
-      const taper=Math.max(Math.abs(length(points[0],points[1])-length(points[3],points[2]))/w,
-        Math.abs(length(points[0],points[3])-length(points[1],points[2]))/h);
-      const standardSize=kind==='card'?Math.abs(aspect-standard)<.14:taper>.10 && aspect>.45 && aspect<.80;
-      if(standardSize && prepared.confidence>.5){
-        if(w<h)width=height*standard;else height=width*standard;
-      }
+      // Keep each holder's measured proportions; never force a standard aspect.
       out=projective(source,points,width,height);
     }else{
       const x=Math.min(...points.map(p=>p.x)),y=Math.min(...points.map(p=>p.y));
       const w=Math.max(...points.map(p=>p.x))-x,h=Math.max(...points.map(p=>p.y))-y;
-      const factor=Math.min(1,1800/Math.max(w,h));
+      const factor=Math.min(1,6000/Math.max(w,h),Math.sqrt(24_000_000/(w*h)));
       out=canvas(w*factor,h*factor);
       const ctx=out.getContext('2d');
       ctx.fillStyle=MAT;ctx.fillRect(0,0,out.width,out.height);
@@ -325,11 +320,14 @@ globalThis.LemrixPhoto = (() => {
     cache.set(prepared,{key,canvas:out});
     return out;
   }
-  function render(prepared,corners=prepared.corners,quarterTurns=0) {
-    const object=objectCanvas(prepared,corners,quarterTurns),proof=canvas(1152,1152),ctx=proof.getContext('2d');
-    const factor=1008/Math.max(object.width,object.height),w=object.width*factor,h=object.height*factor;
-    ctx.fillStyle=MAT;ctx.fillRect(0,0,1152,1152);ctx.imageSmoothingQuality='high';
-    ctx.drawImage(object,(1152-w)/2,(1152-h)/2,w,h);
+  function render(prepared,corners=prepared.corners,quarterTurns=0,crop=false) {
+    const object=crop?objectCanvas(prepared,corners,quarterTurns):prepared.source;
+    const turn=crop?0:((quarterTurns%4)+4)%4;
+    const proof=canvas(turn%2?object.height:object.width,turn%2?object.width:object.height),ctx=proof.getContext('2d');
+    ctx.imageSmoothingQuality='high';
+    ctx.translate(proof.width/2,proof.height/2);
+    ctx.rotate(turn*Math.PI/2);
+    ctx.drawImage(object,-object.width/2,-object.height/2);
     return proof;
   }
 
@@ -359,19 +357,28 @@ globalThis.LemrixPhoto = (() => {
 
   // The full-resolution original stays with this side's processor. The UI only
   // paints a small preview while the crop or OCR image is being prepared.
-  async function exportProof(source,corners,turns,balance){
-    const proof=render(source,corners,turns);
+  async function exportProof(source,corners,turns,balance,crop){
+    const proof=render(source,corners,turns,crop);
     if(balance){
       const ctx=proof.getContext('2d'),pixels=ctx.getImageData(0,0,proof.width,proof.height);
       balanceLight(pixels.data);ctx.putImageData(pixels,0,0);
     }
-    if(inWorker)return proof.convertToBlob({type:'image/jpeg',quality:.94});
-    return new Promise((resolve,reject)=>proof.toBlob(blob=>blob?resolve(blob):reject(Error('Could not prepare the image.')),'image/jpeg',.94));
+    const encode=async(type,quality)=>inWorker?proof.convertToBlob({type,quality}):
+      new Promise((resolve,reject)=>proof.toBlob(blob=>blob?resolve(blob):reject(Error('Could not prepare the image.')),type,quality));
+    for(const quality of [.98,.96,.94,.92,.90]){
+      for(const type of ['image/webp','image/jpeg']){
+        try{
+          const blob=await encode(type,quality);
+          if(blob.size<=MAX_UPLOAD && ORIGINAL_TYPES.has(blob.type))return blob;
+        }catch{}
+      }
+    }
+    throw Error('This high-resolution photo is too large to upload without losing detail. Export a smaller file or use the optional crop.');
   }
   if(inWorker){
     let original;
     self.onmessage=async({data})=>{
-      const {id,action,file,kind,corners,turns,balance}=data;
+      const {id,action,file,kind,corners,turns,balance,crop}=data;
       try{
         if(action==='open'){
           original=await prepare(file,kind);
@@ -382,7 +389,7 @@ globalThis.LemrixPhoto = (() => {
           self.postMessage({id,result:{...original,source:bitmap}},[bitmap]);return;
         }
         if(action==='proof'){
-          self.postMessage({id,result:await exportProof(original,corners,turns,balance)});return;
+          self.postMessage({id,result:await exportProof(original,corners,turns,balance,crop)});return;
         }
         const bitmap=await createImageBitmap(objectCanvas(original,corners,turns));
         self.postMessage({id,result:bitmap},[bitmap]);
@@ -420,11 +427,12 @@ globalThis.LemrixPhoto = (() => {
       if(client)view=await client.ask('open',{file,kind});
     }catch{client?.close();client=null;}
     if(!view)view=await (local=prepare(file,kind));
-    async function output(action,turns,balance){
+    async function output(action,turns,balance,crop=false){
+      if(action==='proof' && canKeepOriginal(file,turns,balance,crop))return file;
       const corners=view.corners.map(p=>({...p}));
       if(client){
         try{
-          const result=await client.ask(action,{corners,turns,balance});
+          const result=await client.ask(action,{corners,turns,balance,crop});
           if(action==='proof')return result;
           const c=canvas(result.width,result.height);
           c.getContext('2d').drawImage(result,0,0);result.close();return c;
@@ -435,10 +443,11 @@ globalThis.LemrixPhoto = (() => {
       }
       if(disposed)throw Error('Photo closed.');
       const original=await (local??=prepare(file,kind));
-      return action==='proof'?exportProof(original,corners,turns,balance):objectCanvas(original,corners,turns);
+      return action==='proof'?exportProof(original,corners,turns,balance,crop):objectCanvas(original,corners,turns);
     }
     return Object.assign(view,{
-      proof:(turns,balance)=>output('proof',turns,balance),
+      proof:(turns,balance,crop=false)=>output('proof',turns,balance,crop),
+      keepsOriginal:(turns,balance,crop=false)=>canKeepOriginal(file,turns,balance,crop),
       forLabel:turns=>output('label',turns,false),
       release(){disposed=true;client?.close();view.source.close?.();}
     });
@@ -512,5 +521,5 @@ globalThis.LemrixPhoto = (() => {
     draw();container.replaceChildren(frame);
     return ()=>{cancelAnimationFrame(paintFrame);frame.remove();};
   }
-  return {prepare,render,objectCanvas,openPhoto,mountCorrection};
+  return {prepare,render,objectCanvas,openPhoto,mountCorrection,canKeepOriginal};
 })();
