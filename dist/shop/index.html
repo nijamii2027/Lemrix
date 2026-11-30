@@ -9,7 +9,7 @@
   <link rel="icon" href="../assets/lemrix-logo.webp" type="image/webp">
   <link rel="preload" href="../assets/dm-sans-700.woff2" as="font" type="font/woff2" crossorigin>
   <script src="../motion.js"></script>
-  <link rel="stylesheet" href="shop.css?v=6">
+  <link rel="stylesheet" href="shop.css?v=7">
   <link rel="stylesheet" href="offers.css">
   <link rel="stylesheet" href="../store-transition.css">
   <script src="../store-transition.js"></script>
@@ -21,7 +21,7 @@
   <script defer src="rewards.js?v=2"></script>
   <script defer src="logo-peek.js"></script>
   <script defer src="cart.js?v=2"></script>
-  <script defer src="shop.js?v=6"></script>
+  <script defer src="shop.js?v=7"></script>
   <script defer src="editor.js?v=6"></script>
   <link rel="stylesheet" href="editor.css?v=5">
   <link rel="stylesheet" href="collectors.css?v=3">
@@ -320,7 +320,7 @@
   </div></details>
   <div id="prices" class="prices"></div><label>Design notes<textarea name="notes" maxlength="3000" rows="2"></textarea></label></div><div class="actions"><span id="form-status" class="sub" role="status"></span><label class="desk-next"><input type="checkbox" id="stage-next">Add another</label><button class="primary" id="save">Save changes</button></div></form>
   </dialog>
-<dialog id="photo-zoom" aria-labelledby="zoom-heading"><div class="zoom-toolbar"><div class="zoom-title"><h2 id="zoom-heading">Inspect photo</h2><p id="zoom-resolution" role="status"></p></div><div class="zoom-controls" role="group" aria-label="Photo zoom controls"><button type="button" id="zoom-out" aria-label="Zoom out" disabled>−</button><span id="zoom-level" aria-live="polite">—</span><button type="button" id="zoom-in" aria-label="Zoom in" disabled>+</button><button type="button" id="zoom-fit">Fit</button><button type="button" id="zoom-actual" title="One physical screen pixel per source pixel">1:1</button><a id="zoom-original" target="_blank" rel="noopener">Original</a><button type="button" id="zoom-close" aria-label="Close photo">Close</button></div></div><div id="zoom-viewport" tabindex="0" aria-label="Zoom with scroll, pinch or plus and minus keys. Drag or use arrow keys to pan."><img id="zoom-image" alt="" draggable="false"></div><p class="zoom-hint">Scroll or pinch to zoom · Drag to inspect · 1:1 shows native pixels</p></dialog>
+<dialog id="photo-zoom" aria-label="Product photo"><button type="button" id="zoom-close" aria-label="Close photo">×</button><div id="zoom-viewport" tabindex="0" role="button" aria-pressed="false" aria-label="Zoom in on product photo"><img id="zoom-image" alt="" draggable="false"></div><p id="zoom-hint" class="zoom-hint">Tap or click to zoom in</p></dialog>
 <dialog class="taxonomy-dialog" id="add-choice" aria-labelledby="add-choice-title">
   <form>
     <h2 id="add-choice-title">Add choice</h2>
