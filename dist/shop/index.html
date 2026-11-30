@@ -9,7 +9,7 @@
   <link rel="icon" href="../assets/lemrix-logo.webp" type="image/webp">
   <link rel="preload" href="../assets/dm-sans-700.woff2" as="font" type="font/woff2" crossorigin>
   <script src="../motion.js"></script>
-  <link rel="stylesheet" href="shop.css?v=7">
+  <link rel="stylesheet" href="shop.css?v=8">
   <link rel="stylesheet" href="offers.css">
   <link rel="stylesheet" href="../store-transition.css">
   <script src="../store-transition.js"></script>
@@ -21,7 +21,7 @@
   <script defer src="rewards.js?v=2"></script>
   <script defer src="logo-peek.js"></script>
   <script defer src="cart.js?v=2"></script>
-  <script defer src="shop.js?v=7"></script>
+  <script defer src="shop.js?v=8"></script>
   <script defer src="editor.js?v=6"></script>
   <link rel="stylesheet" href="editor.css?v=5">
   <link rel="stylesheet" href="collectors.css?v=3">
@@ -320,7 +320,7 @@
   </div></details>
   <div id="prices" class="prices"></div><label>Design notes<textarea name="notes" maxlength="3000" rows="2"></textarea></label></div><div class="actions"><span id="form-status" class="sub" role="status"></span><label class="desk-next"><input type="checkbox" id="stage-next">Add another</label><button class="primary" id="save">Save changes</button></div></form>
   </dialog>
-<dialog id="photo-zoom" aria-label="Product photo"><button type="button" id="zoom-close" aria-label="Close photo">×</button><div id="zoom-viewport" tabindex="0" role="button" aria-pressed="false" aria-label="Zoom in on product photo"><img id="zoom-image" alt="" draggable="false"></div><p id="zoom-hint" class="zoom-hint">Tap or click to zoom in</p></dialog>
+<dialog id="photo-zoom" aria-label="Enlarged product photo"><button type="button" id="zoom-close" aria-label="Close photo">×</button><div id="zoom-viewport" tabindex="0" role="button" aria-label="Close photo. Scroll or pinch to magnify, drag to inspect."><img id="zoom-image" alt="" draggable="false" hidden><p id="zoom-status" role="status" hidden></p></div></dialog>
 <dialog class="taxonomy-dialog" id="add-choice" aria-labelledby="add-choice-title">
   <form>
     <h2 id="add-choice-title">Add choice</h2>

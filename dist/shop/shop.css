@@ -473,21 +473,25 @@ body:not(.shop-editing) #showroom .caption h1.long-title{font-size:clamp(25px,2.
 #detail .detail-object #closeup img{padding:clamp(8px,1.2vw,18px)}
 #detail .detail-heading h1{font-size:clamp(30px,3.1vw,46px);line-height:1.08;letter-spacing:-.014em}
 #detail-price{font-size:clamp(1.55rem,2.4vw,2.2rem)}
-/* Minimal photo lightbox. No toolbar or resolution readout. */
-#photo-zoom{width:min(1160px,calc(100vw - 28px));height:min(94dvh,1000px);max-width:none;max-height:none;padding:0;border:0;border-radius:12px;background:#fff;overflow:hidden;isolation:isolate}
-#photo-zoom[open]{display:flex;flex-direction:column}
-#photo-zoom::backdrop{background:rgba(15,20,35,.82)}
-#zoom-close{position:absolute;top:12px;right:12px;z-index:3;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--ink);font:400 29px/1 system-ui;box-shadow:0 2px 12px #00000012;cursor:pointer}
-#zoom-viewport{position:relative;flex:1;min-height:0;overflow:hidden;padding:0;touch-action:none;user-select:none;outline-offset:-3px;cursor:zoom-in;background:#f7f7f5}
-#zoom-viewport[aria-pressed="true"]{cursor:zoom-out}
+/* One unobstructed photo, with a short fade on open and close. */
+#photo-zoom{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#111524;color:#fff;overflow:hidden;isolation:isolate}
+#photo-zoom[open]{display:flex;flex-direction:column;animation:photo-open .22s cubic-bezier(.2,.8,.2,1) both}
+#photo-zoom::backdrop{background:#111524;animation:photo-open .22s ease both}
+#photo-zoom[data-closing]{animation:photo-close .18s ease both;pointer-events:none}
+#photo-zoom[data-closing]::backdrop{animation:photo-close .18s ease both}
+@keyframes photo-open{from{opacity:0}to{opacity:1}}
+@keyframes photo-close{from{opacity:1}to{opacity:0}}
+#zoom-close{position:absolute;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));z-index:3;display:grid;place-items:center;width:44px;height:44px;border:1px solid #ffffff50;border-radius:50%;background:#111524c9;color:#fff;font:400 29px/1 system-ui;cursor:pointer}
+#zoom-close:hover{background:#333746}
+#zoom-viewport{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;user-select:none;outline-offset:-4px;cursor:zoom-out}
 #zoom-viewport.can-pan{cursor:grab}
 #zoom-viewport.dragging{cursor:grabbing}
-#zoom-image{position:absolute;top:50%;left:50%;width:auto;height:auto;max-width:none;max-height:none;margin:0;transform:translate(-50%,-50%);pointer-events:none;object-fit:contain;image-rendering:auto;animation:none;filter:none}
-#zoom-hint{font-size:.77rem;text-align:center;color:var(--muted);background:#fff;padding:11px 12px;margin:0;border-top:1px solid var(--line)}
+#zoom-image{position:absolute;top:50%;left:50%;max-width:none;max-height:none;margin:0;transform-origin:center;pointer-events:none;object-fit:contain;image-rendering:auto;animation:none;filter:none;will-change:transform}
+#zoom-status{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:.9rem;text-align:center;color:#fff}
+@media(prefers-reduced-motion:reduce){#photo-zoom[open],#photo-zoom::backdrop{animation:none}}
+html[data-motion="reduced"] #photo-zoom[open],html[data-motion="reduced"] #photo-zoom::backdrop{animation:none}
 @media(max-width:740px){
   #detail .detail-heading h1{font-size:clamp(29px,6.8vw,39px)}
-  #photo-zoom{width:calc(100vw - 12px);height:calc(100dvh - 16px);border-radius:10px}
-  #zoom-close{top:8px;right:8px}
 }
 @media(max-width:640px){
   #showroom .gallery{height:clamp(205px,38svh,365px)}
