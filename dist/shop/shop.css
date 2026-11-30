@@ -488,6 +488,11 @@ body:not(.shop-editing) #showroom .caption h1.long-title{font-size:clamp(25px,2.
 #zoom-viewport.dragging{cursor:grabbing}
 #zoom-image{position:absolute;top:50%;left:50%;max-width:none;max-height:none;margin:0;transform-origin:center;pointer-events:none;object-fit:contain;image-rendering:auto;animation:none;filter:none;will-change:transform}
 #zoom-status{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:.9rem;text-align:center;color:#fff}
+/* Keep the gesture hint outside the photograph, with no extra controls. */
+#zoom-hint{flex:none;margin:0;padding:6px 16px max(14px,env(safe-area-inset-bottom));text-align:center;color:#d5d7e0;font-size:.78rem;font-weight:500;line-height:1.45;user-select:none}
+#zoom-hint .zoom-hint-pinch{display:none}
+@media(hover:none) and (pointer:coarse){#zoom-hint .zoom-hint-scroll{display:none}#zoom-hint .zoom-hint-pinch{display:inline}}
+@media(hover:hover) and (any-pointer:coarse){#zoom-hint .zoom-hint-scroll{display:inline}#zoom-hint .zoom-hint-pinch{display:inline}#zoom-hint .zoom-hint-pinch::before{content:' · '}}
 @media(prefers-reduced-motion:reduce){#photo-zoom[open],#photo-zoom::backdrop{animation:none}}
 html[data-motion="reduced"] #photo-zoom[open],html[data-motion="reduced"] #photo-zoom::backdrop{animation:none}
 @media(max-width:740px){
