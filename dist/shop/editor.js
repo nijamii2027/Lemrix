@@ -90,7 +90,7 @@
       if (index>=0) items[index]=row; else items.push(row);
     }
     products.splice(0,products.length,...items);
-    rebuildGallery(); renderRoute();
+    renderRoute();
   }
   async function loadEditor() {
     const files = ['set-directory.js','taxonomy.js','photo-studio.js','scan-reader.js','capture-desk.js','inline-editor.js'];
@@ -137,17 +137,6 @@
       tile.append(photo,inline.browseFields(item),link,inline.inventoryPanel(item,'catalogue'));
       if(read(item.id).remove)tile.classList.add('pending-removal');
       return tile;
-    },
-    renderShowroom(item) {
-      const old=el('showroom-inventory'),caption=el('featured-detail').parentElement;
-      caption.querySelector('.browse-edit-fields')?.remove();
-      el('featured-detail').firstChild.textContent=active && authenticated?'Edit details ':'View item ';
-      if(!active || !authenticated){old?.remove();return;}
-      el('featured-detail').before(inline.browseFields(item));
-      const panel=inline.inventoryPanel(item,'showroom');
-      panel.id='showroom-inventory';
-      if(old)old.replaceWith(panel);
-      else el('featured-detail').after(panel);
     },
     renderDetail(item,fallback){if(active && authenticated)inline.detail(item,fallback);},
     renderCopy(item,index,face){if(active && authenticated)inline.renderCopy(item,index,face);},

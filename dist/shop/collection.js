@@ -24,13 +24,14 @@ const loadShopScript = (() => {
 // The set index is reference data. Listing counts and prices always come from this shop.
 window.LemrixCollection=(()=>{
   const id=s=>document.getElementById(s);
-  const form=id('catalogue-tools'),dialog=id('sets-dialog'),faces=id('photo-faces');
+  const form=id('catalogue-tools'),faces=id('photo-faces');
   const norm=s=>String(s||'').normalize('NFKC').trim().toLowerCase();
   const params=()=>new URLSearchParams(location.hash.startsWith('#collection/')?location.hash.split('?')[1]||'':location.hash.slice(1));
   const written=q=>{
-    q.set('view','catalogue');
-    const route=location.hash.startsWith('#collection/')?location.hash.split('?')[0]+'?':'#';
-    location.hash=route+q.toString();
+    q.delete('view');
+    const base=location.hash.startsWith('#collection/')?location.hash.split('?')[0]:'';
+    const query=q.toString();
+    location.hash=base?(base+(query?'?'+query:'')):(query?'#'+query:'#catalogue');
   };
   const setValue=(q,k,v)=>v?q.set(k,v):q.delete(k);
   function stockCount(item) {
@@ -49,7 +50,7 @@ window.LemrixCollection=(()=>{
     return prices.length?Math.min(...prices):0;
   }
   const eq=(a,b)=>norm(a)===norm(b);
-  let era='',catalogue=[],current=null,front='',back='',side='front';
+  let current=null,front='',back='',side='front';
   function apply(items){
     const q=params(),type=q.get('type'),lang=q.get('language'),set=q.get('set'),series=q.get('era'),sort=q.get('sort');
     const out=items.filter(item=>(!type||kind(item)===type)&&(!lang||eq(item.card?.language,lang))&&
@@ -94,58 +95,6 @@ window.LemrixCollection=(()=>{
   });
   id('applied-set').querySelector('button').onclick=()=>{const q=params();q.delete('set');q.delete('era');written(q);};
   function element(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=txt;return n;}
-  function makeSetButton(set){
-    const b=element('button','set-cell','');b.type='button';
-    b.append(element('small','set-code',set.code||set.language),element('strong','',set.name));
-    b.append(element('span','set-count',[set.language,set.printedTotal?set.printedTotal+' cards in set':'',set.stock+' in stock'].filter(Boolean).join(' · ')));
-    b.onclick=()=>{
-      dialog.close();
-      const q=new URLSearchParams({view:'catalogue',set:set.name,language:set.language});
-      location.hash=q.toString();
-    };
-    return b;
-  }
-  function drawSets(){
-    const term=norm(id('set-query').value);
-    const pool=catalogue.filter(s=>!term||[s.name,s.series,s.code,s.language,...s.aliases||[]].some(t=>norm(t).includes(term)));
-    const counts=new Map();
-    for (const set of pool) counts.set(set.series,(counts.get(set.series)||0)+1);
-    const eras=[...counts.keys()];
-    if(!eras.includes(era))era=eras[0]||'';
-    const collection=term?pool:pool.filter(s=>s.series===era);
-    const buttons=eras.map(name=>{
-      const b=element('button','','');b.type='button';b.append(element('span','',name),element('small','',counts.get(name)));
-      b.setAttribute('aria-pressed',String(era===name&&!term));b.onclick=()=>{era=name;id('set-query').value='';drawSets();};return b;
-    });
-    id('set-eras').replaceChildren(...buttons);id('era-heading').textContent=term?'Matching sets':era;
-    id('set-options').replaceChildren(...(collection.length?collection.map(makeSetButton):[element('p','','No matching sets.')]));
-  }
-  async function openSets(){
-    dialog.showModal();
-    if (!window.LemrixSets) {
-      id('era-heading').textContent='Loading sets…';
-      id('set-options').replaceChildren();
-      try {
-        await loadShopScript('set-directory.js');
-      } catch {
-        id('era-heading').textContent='Could not load sets. Close and try again.';
-        return;
-      }
-      if (!dialog.open) return;
-    }
-    catalogue=(window.LemrixSets||[]).map(s=>({...s,stock:0}));
-    const lookup=new Map(catalogue.map(s=>[norm(s.language)+'/'+norm(s.name),s]));
-    for(const item of products){
-      const c=item.card;if(!c?.set)continue;
-      const key=norm(c.language)+'/'+norm(c.set);
-      let entry=lookup.get(key);
-      if(!entry){entry={name:c.set,language:c.language||'',series:c.series||'Other sets',stock:0};lookup.set(key,entry);catalogue.push(entry);}
-      entry.stock+=stockCount(item);
-    }
-    id('set-query').value='';era=catalogue.find(s=>s.stock)?.series||era||catalogue[0]?.series||'';
-    drawSets();id('set-query').focus();
-  }
-  id('sets-open').onclick=openSets;id('set-query').oninput=drawSets;
   for(const d of document.querySelectorAll('.collector-dialog')){
     d.querySelector('[data-close]').onclick=()=>d.close();
     d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();});

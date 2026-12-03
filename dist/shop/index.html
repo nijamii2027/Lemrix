@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f8f8f6">
-  <meta name="description" content="Shop trading cards, packs and accessories from Lemrix TCG. Browse the showroom or catalogue and see prices in Australian dollars.">
+  <meta name="description" content="Shop trading cards, packs and accessories from Lemrix TCG. Browse the card catalogue and see prices in Australian dollars.">
   <title>The shop · Lemrix TCG</title>
   <link rel="icon" href="/favicon.ico" type="image/x-icon">
   <link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16">
@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
   <link rel="preload" href="../assets/dm-sans-700.woff2" as="font" type="font/woff2" crossorigin>
   <script src="../motion.js"></script>
-  <link rel="stylesheet" href="shop.css?v=11">
+  <link rel="stylesheet" href="shop.css?v=12">
   <link rel="stylesheet" href="offers.css">
   <link rel="stylesheet" href="../store-transition.css">
   <script src="../store-transition.js"></script>
@@ -24,14 +24,13 @@
   <script defer src="listing-name.js?v=1"></script>
   <script defer src="offers.js"></script>
   <script defer src="photo-display.js?v=6"></script>
-  <script defer src="collection.js?v=7"></script>
+  <script defer src="collection.js?v=8"></script>
   <script defer src="rewards.js?v=2"></script>
   <script defer src="logo-peek.js"></script>
   <script defer src="cart.js?v=2"></script>
-  <script defer src="showroom-layout.js?v=1"></script>
-  <script defer src="shop.js?v=9"></script>
-  <script defer src="editor.js?v=7"></script>
-  <link rel="stylesheet" href="editor.css?v=6">
+  <script defer src="shop.js?v=10"></script>
+  <script defer src="editor.js?v=8"></script>
+  <link rel="stylesheet" href="editor.css?v=7">
   <link rel="stylesheet" href="collectors.css?v=4">
   <link rel="stylesheet" href="logo-peek.css">
 </head>
@@ -77,30 +76,11 @@
           <button type="button" data-category="Packs" aria-pressed="false">Packs</button>
           <button type="button" data-category="Accessories" aria-pressed="false">Accessories</button>
         </nav>
-        <div class="collection-links" aria-label="Featured collections" role="group">
-          <button type="button" id="sets-open" aria-haspopup="dialog">Browse sets</button>
-          <a href="#collection/pre-orders" data-collection="pre-orders">Pre-orders</a>
+        <div class="collection-links" aria-label="Shop rewards" role="group">
           <button type="button" id="rewards-open" aria-haspopup="dialog">Rewards<small class="points-rate">Earn points. Get money off.</small></button>
         </div>
       </aside>
-      <div class="view-switch" role="group" aria-label="Collection view">
-        <button id="show-grid" class="view-button" type="button" title="Catalogue view" aria-label="Catalogue view" aria-pressed="false"><i class="grid-mark" aria-hidden="true"></i></button>
-        <button id="show-stage" class="view-button" type="button" title="Showroom view" aria-label="Showroom view" aria-pressed="true"><i class="showroom-mark" aria-hidden="true"></i></button>
-      </div>
-      <div id="showroom">
-        <div class="gallery" id="gallery" role="group" aria-label="Product carousel. Scroll, swipe, or use the arrow keys to browse." tabindex="0"></div>
-        <div class="caption">
-          <h1 id="featured-title">Loading collection…</h1>
-          <p class="featured-meta"><span id="featured-format"></span><strong id="featured-price"></strong></p>
-          <a id="featured-detail" class="action" href="#catalogue">View item <i class="mark arrow" aria-hidden="true"></i></a>
-        </div>
-        <div class="pager" role="group" aria-label="Browse featured items">
-          <button id="prev" class="circle-button" type="button" aria-label="Previous item"><i class="mark arrow left" aria-hidden="true"></i></button>
-          <span id="position" aria-live="polite" aria-atomic="true"></span>
-          <button id="next" class="circle-button" type="button" aria-label="Next item"><i class="mark arrow" aria-hidden="true"></i></button>
-        </div>
-      </div>
-      <div id="catalogue" hidden>
+      <div id="catalogue">
         <div class="listing-head"><h1 id="listing-title">All items</h1><span id="result-count"></span></div>
         <p class="collection-intro" id="collection-intro" hidden></p>
         <form id="catalogue-tools" class="catalogue-tools" aria-label="Filter and sort listings">
@@ -185,11 +165,6 @@
     </article>
     <noscript><section class="no-script"><h1>The Lemrix shop</h1><p>Enable JavaScript to browse the shop and check out.</p><a href="../">Back to Lemrix</a></section></noscript>
   </main>
-  <dialog id="sets-dialog" class="collector-dialog" aria-labelledby="sets-heading">
-    <header><h2 id="sets-heading">Browse sets</h2><button type="button" class="deal-close" data-close aria-label="Close set browser">×</button></header>
-    <label class="set-query"><span>Find a set</span><input type="search" id="set-query" placeholder="Search set names or codes" autocomplete="off"></label>
-    <div class="set-browser"><nav id="set-eras" aria-label="Pokémon eras"></nav><div class="set-results"><h3 id="era-heading"></h3><div id="set-options"></div></div></div>
-  </dialog>
   <dialog id="rewards-dialog" class="collector-dialog" aria-labelledby="rewards-heading">
     <header><h2 id="rewards-heading">Lem Points</h2><button type="button" class="deal-close" data-close aria-label="Close Lem Points">×</button></header>
     <p class="earn-rate">Collect points. Get money off.</p>

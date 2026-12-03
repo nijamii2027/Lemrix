@@ -207,7 +207,6 @@ window.LemrixInlineEditor = function createInlineEditor({read, write, toggleRemo
     panel.dataset.productId=item.id;
     panel.dataset.inventoryView=view;
     panel.setAttribute('aria-label','Manage '+row.name);
-    // Arrow keys on a form control must not advance the showroom carousel.
     panel.addEventListener('keydown',event=>event.stopPropagation());
     const status=document.createElement('span');
     status.className='inventory-status';

@@ -30,8 +30,4 @@ for(const path of ['index.html','shop/index.html','after-hours/index.html','link
   assert.ok(icons.every(url=>!url.includes('?')));
   assert.ok(icons.includes((path.startsWith('links/')?'':'/')+'favicon-192.png'));
 }
-const css=(await read('shop/shop.css')).toString('utf8');
-assert.match(css,/--stage-title:clamp/);
-assert.match(css,/min-height:0;\s*max-height:none;\s*display:-webkit-box/);
-assert.match(css,/max-width:640px\) and \(max-height:600px\)/);
-console.log('Verified rounded favicon variants, identical links icons, stable homepage declarations and responsive showroom composition.');
+console.log('Verified rounded favicon variants, identical links icons and stable homepage declarations.');

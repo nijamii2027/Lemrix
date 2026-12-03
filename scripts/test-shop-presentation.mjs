@@ -38,7 +38,7 @@ assert.ok(!/id="zoom-(actual|fit|in|out|original|level|resolution)"/.test(html),
 assert.match(src.shop,/zoomViewport.addEventListener\('click',\(\)=>\{\s*if\(zoomMoved\)\{zoomMoved=false;return;\}\s*closePhoto\(\)/);
 assert.match(css,/-webkit-line-clamp:2/);
 assert.match(html,/id="desk-crop"/);
-assert.match(css,/#showroom \.gallery\{height:[^;]+;overflow:hidden/);
+assert.match(css,/#catalogue \.tiles\{grid-template-columns:/);
 const ctx={self:{}};
 runInNewContext(src['photo-studio'],ctx);
 const canKeep=ctx.LemrixPhoto.canKeepOriginal;

@@ -1,15 +1,9 @@
 const byId = id => document.getElementById(id);
-const gallery = byId('gallery');
-const galleryLayout = window.LemrixShowroomLayout.attach(gallery);
 const searchDialog = byId('search-dialog');
 const cart = window.LemrixCart;
-let mode = 'showroom';
 let category = 'All items';
-let selectedId = products.find(item => item.id === history.state?.lemrixShown)?.id || products[0]?.id;
 let detailItem = null;
 let lastBrowseHash = '';
-let pointerStart = null;
-let ignoreClickUntil = 0;
 
 const collections = {
   __proto__: null,
@@ -47,34 +41,25 @@ const detailHash = item => '#item/' + item.id;
 const filteredProducts = () => window.LemrixCollection.apply(products.filter(item =>
   category === 'All items' || item.category === category || item.collection === category
 ));
-const getSelected = list => list.find(item => item.id === selectedId) || list[0];
 const currentHash = () => window.location.hash;
 
+// Legacy view URLs remain compatible, but always open the catalogue.
 function browseSettings(hash = currentHash()) {
   const collectionRoute = hash.match(/^#collection\/(recently-added|pre-orders)(?:\?(.*))?$/);
-  if (collectionRoute) {
-    const settings = new URLSearchParams(collectionRoute[2]);
-    return { category: collectionRoute[1], mode: settings.get('view') === 'showroom' ? 'showroom' : 'catalogue' };
-  }
+  if (collectionRoute) return {category:collectionRoute[1]};
   const params = new URLSearchParams(hash.slice(1));
   const filter = params.get('category');
   const known = ['Packs', 'Singles', 'Slabs', 'Accessories'].includes(filter) || products.some(item => item.category === filter);
-  const category = known ? filter : 'All items';
-  const mode = (params.get('view') === 'catalogue' || hash==='#catalogue') ? 'catalogue' : 'showroom';
-  return { mode, category };
+  return {category:known ? filter : 'All items'};
 }
 
-function setBrowseRoute(view, filter) {
+function setBrowseRoute(filter) {
   const params = new URLSearchParams();
-  if (view === 'catalogue') params.set('view', 'catalogue');
-  if (filter !== 'All items') params.set('category', filter);
-  const query = params.toString();
-  const hash = collections[filter]
-    ? '#collection/' + filter + (view === 'showroom' ? '?view=showroom' : '')
-    : query ? '#' + query : '';
+  if (filter !== 'All items') params.set('category',filter);
+  const hash = collections[filter] ? '#collection/' + filter : params.toString() ? '#' + params.toString() : '#catalogue';
   if (currentHash() === hash) return;
-  history.pushState({ lemrixShown: selectedId }, '', location.pathname + location.search + hash);
-  transitionRoute({ type: 'navigate' });
+  history.pushState({}, '', location.pathname + location.search + hash);
+  transitionRoute({type:'navigate'});
 }
 
 function createImage(product, loading = 'eager') {
@@ -85,92 +70,6 @@ function createImage(product, loading = 'eager') {
   image.alt = '';
   image.draggable = false;
   return image;
-}
-
-const slots = new Map();
-function rebuildGallery() {
-  gallery.replaceChildren();
-  slots.clear();
-}
-
-function gallerySlot(item, index) {
-  if (slots.has(item.id)) return slots.get(item.id);
-  const slot = document.createElement('button');
-  slot.type = 'button';
-  slot.className = 'slot';
-  slot.dataset.pos = '2';
-  slot.dataset.item = item.id;
-  slot.dataset.photo = item.image ? 'uploaded' : 'illustration';
-  slot.style.setProperty('--delay', (-index * .69) + 's');
-  if (item.category === 'Packs' && !item.image) {
-    const pair = document.createElement('span');
-    pair.className = 'object-pair';
-    pair.append(createImage(item), createImage(item));
-    slot.append(pair);
-  } else {
-    slot.append(createImage(item));
-  }
-  slot.addEventListener('click', () => {
-    if (performance.now() < ignoreClickUntil) return;
-    if (window.shopEditor?.active) {
-      if(selectedId !== item.id)selectProduct(item);
-      window.shopEditor.openPhotos(item);
-      return;
-    }
-    if (selectedId === item.id) location.hash = detailHash(item);
-    else selectProduct(item);
-  });
-  gallery.append(slot);
-  slots.set(item.id,slot);
-  return slot;
-}
-
-function selectProduct(item, list = filteredProducts()) {
-  selectedId = item.id;
-  if (history.state?.lemrixShown !== item.id) {
-    try { history.replaceState({ ...history.state, lemrixShown: item.id }, ''); } catch {}
-  }
-  const indices = new Map(list.map((p,i)=>[p.id,i]));
-  const activeIndex = indices.get(item.id);
-  // Only the current product and its immediate neighbours are visible.
-  // Keep previously visited slots for the transition as they leave the stage.
-  for (const offset of [0, -1, 1]) {
-    const index = (activeIndex + offset + list.length) % list.length;
-    gallerySlot(list[index], index);
-  }
-  for (const [id,slot] of slots) {
-    const index = indices.get(id) ?? -1;
-    if(slot.hidden !== (index < 0))slot.hidden = index < 0;
-    if (index < 0) continue;
-    const product = list[index];
-    let distance = index - activeIndex;
-    if (distance > list.length / 2) distance -= list.length;
-    if (distance < -list.length / 2) distance += list.length;
-    const place = Math.max(-2, Math.min(2, distance));
-    const pos=String(place), inert=Math.abs(place)>1, tabIndex=place===0?0:-1;
-    const label=(window.shopEditor?.active ? 'Edit photos for ' : place === 0 ? 'View ' : 'Show ') + product.name;
-    if(slot.dataset.pos!==pos)slot.dataset.pos=pos;
-    if(slot.inert!==inert)slot.inert=inert;
-    if(slot.tabIndex!==tabIndex)slot.tabIndex=tabIndex;
-    if(slot.getAttribute('aria-label')!==label)slot.setAttribute('aria-label',label);
-  }
-  byId('featured-title').textContent = item.name;
-  byId('featured-title').title = item.name;
-  byId('featured-title').classList.toggle('long-title',item.name.length>36);
-  byId('featured-format').textContent = itemFormat(item);
-  byId('featured-price').textContent = listingPrice(item);
-  byId('featured-detail').href = detailHash(item);
-  byId('position').textContent = String(activeIndex + 1).padStart(2, '0') + ' / ' + String(list.length).padStart(2, '0');
-  for (const id of ['prev', 'next']) byId(id).disabled = list.length < 2;
-  window.shopEditor?.renderShowroom?.(item);
-  galleryLayout.refresh();
-}
-
-function step(direction) {
-  const list = filteredProducts();
-  if (list.length < 2) return;
-  const index = list.indexOf(getSelected(list));
-  selectProduct(list[(index + direction + list.length) % list.length], list);
 }
 
 function tileFor(item, index) {
@@ -228,7 +127,7 @@ function syncCategoryMenu() {
     select.setAttribute('aria-label','More product categories');
     select.add(new Option('More categories', ''));
     names.forEach(name => select.add(new Option(name, name)));
-    select.onchange = () => { if (select.value) setBrowseRoute(browseSettings().mode, select.value); };
+    select.onchange = () => { if (select.value) setBrowseRoute(select.value); };
     menu.append(select);
     return;
   }
@@ -243,13 +142,9 @@ function renderBrowse() {
   window.LemrixCollection.sync();
   window.LemrixOffers?.setCopy(null);
   const list = filteredProducts();
-  const isGrid = mode === 'catalogue' || !list.length;
   byId('browse').hidden = false;
   byId('detail').hidden = true;
-  byId('showroom').hidden = isGrid;
-  byId('catalogue').hidden = !isGrid;
-  byId('show-grid').setAttribute('aria-pressed', String(isGrid));
-  byId('show-stage').setAttribute('aria-pressed', String(!isGrid));
+  byId('catalogue').hidden = false;
   const moreCategories = byId('categories').querySelector('select');
   if (moreCategories) moreCategories.value = [...moreCategories.options].some(option => option.value === category) ? category : '';
   for (const button of byId('categories').querySelectorAll('[data-category]')) {
@@ -263,10 +158,6 @@ function renderBrowse() {
   byId('back-link').setAttribute('aria-label', 'Back to Lemrix home');
   byId('back-link').title = 'Back to Lemrix home';
   document.title = (collections[category]?.title || 'The shop') + ' · Lemrix TCG';
-  if (!isGrid) {
-    selectProduct(getSelected(list), list);
-    return;
-  }
   byId('listing-title').textContent = window.LemrixCollection.selectedSet() || collections[category]?.title || category;
   byId('collection-intro').hidden = !collections[category];
   byId('collection-intro').textContent = collections[category]?.intro || '';
@@ -451,7 +342,6 @@ async function refreshStock(force=false) {
     if (!recovering && JSON.stringify(rows)===JSON.stringify(products)) return;
     products.splice(0,products.length,...rows);
     window.shopEditor?.refreshPublished?.(rows);
-    rebuildGallery();
     renderRoute();
     if (searchDialog.open) renderSearch();
   })().catch(()=>{}).finally(()=>{stockRequest=null;});
@@ -582,7 +472,7 @@ if (products.some(p => p.checkoutMode === 'live' || p.checkoutMode === 'off')) {
 function renderDetail(item) {
   byId('browse').hidden = true;
   byId('edit-hero-photo').hidden = !window.shopEditor?.active;
-  const back = history.state?.lemrixCollection || lastBrowseHash || '#showroom';
+  const back = history.state?.lemrixCollection || lastBrowseHash || '#catalogue';
   byId('back-link').setAttribute('href', back);
   byId('back-link').setAttribute('aria-label', 'Back to collection');
   byId('back-link').title = 'Back to collection';
@@ -646,20 +536,17 @@ function renderRoute(event) {
     return;
   }
   if (detailItem) {
-    selectedId = detailItem.id;
     if (!history.state?.lemrixCollection) {
       const previous = event?.oldURL ? new URL(event.oldURL) : null;
       const cameFromList = previous && previous.origin === location.origin &&
         previous.pathname === location.pathname && !previous.hash.startsWith('#item/');
-      const back = (cameFromList ? previous.hash : lastBrowseHash) || '#showroom';
+      const back = (cameFromList ? previous.hash : lastBrowseHash) || '#catalogue';
       try { history.replaceState({ ...history.state, lemrixCollection: back, lemrixListPrecedes: !!cameFromList }, ''); } catch {}
     }
     renderDetail(detailItem);
   } else {
-    const previousItem = products.find(item => item.id === history.state?.lemrixShown);
-    if (previousItem) selectedId = previousItem.id;
     lastBrowseHash = hash;
-    ({ mode, category } = browseSettings(hash));
+    ({ category } = browseSettings(hash));
     renderBrowse();
     updateCartState();
   }
@@ -683,89 +570,12 @@ for (const id of ['back-link', 'detail-return']) {
 }
 byId('categories').addEventListener('click', e => {
   const filter = e.target.closest('[data-category]');
-  if (filter) setBrowseRoute(filter.dataset.category === 'recently-added' ? 'catalogue' : browseSettings().mode, filter.dataset.category);
-});
-byId('show-grid').addEventListener('click', () => setBrowseRoute('catalogue', browseSettings().category));
-byId('show-stage').addEventListener('click', () => {
-  const { category } = browseSettings();
-  setBrowseRoute('showroom', category);
+  if (filter) setBrowseRoute(filter.dataset.category);
 });
 byId('reset-filter').addEventListener('click', () => {
   if (window.catalogueLoadFailed) refreshStock(true);
-  else setBrowseRoute('catalogue', 'All items');
+  else setBrowseRoute('All items');
 });
-byId('prev').addEventListener('click', () => step(-1));
-byId('next').addEventListener('click', () => step(1));
-byId('showroom').addEventListener('keydown', e => {
-  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest('input,textarea,select')) return;
-  const arrows = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
-  if (e.key in arrows) {
-    e.preventDefault();
-    step(arrows[e.key]);
-  } else if (e.key === 'Home' || e.key === 'End') {
-    const list = filteredProducts();
-    if (list.length) {
-      e.preventDefault();
-      selectProduct(e.key === 'Home' ? list[0] : list[list.length - 1], list);
-    }
-  } else return;
-  if (e.target?.closest('.slot')) slots.get(selectedId)?.focus({ preventScroll: true });
-});
-gallery.addEventListener('pointerdown', e => {
-  if (!e.isPrimary || e.button !== 0) return;
-  pointerStart = { x: e.clientX, y: e.clientY, id: e.pointerId };
-});
-gallery.addEventListener('pointermove', e => {
-  if (!pointerStart || pointerStart.id !== e.pointerId) return;
-  if (Math.abs(e.clientX - pointerStart.x) > 12) gallery.classList.add('dragging');
-});
-function finishDrag(e) {
-  if (!pointerStart || e.pointerId !== pointerStart.id) return;
-  const dx = e.clientX - pointerStart.x;
-  const dy = e.clientY - pointerStart.y;
-  pointerStart = null;
-  gallery.classList.remove('dragging');
-  if (e.type === 'pointercancel' || Math.abs(dx) < 35 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
-  ignoreClickUntil = performance.now() + 320;
-  step(dx > 0 ? -1 : 1);
-}
-window.addEventListener('pointerup', finishDrag);
-window.addEventListener('pointercancel', finishDrag);
-// Trackpad momentum can continue long after the finger leaves the surface. Count one
-// item per gesture, while discrete mouse-wheel detents can repeat at a readable cadence.
-let wheelLast = -Infinity, wheelMove = -Infinity, wheelTotal = 0;
-let wheelSign = 0, wheelLatched = false, wheelMagnitude = 0;
-byId('showroom').addEventListener('wheel', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || searchDialog.open || byId('next').disabled) return;
-  const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
-  const dx = e.deltaX * unit, dy = e.deltaY * unit;
-  const horizontal = Math.abs(dx) > Math.abs(dy);
-  if (!horizontal && document.documentElement.scrollHeight > innerHeight + 8 && !gallery.contains(e.target)) return;
-
-  const delta = horizontal ? dx : dy;
-  const size = Math.abs(delta);
-  if (size < .35) return;
-  if (e.cancelable) e.preventDefault();
-  const now = performance.now();
-  const gap = now - wheelLast;
-  const sign = Math.sign(delta);
-  const discrete = e.deltaMode !== 0 || (Number.isInteger(delta) && size >= 48 && gap >= 45);
-  const renewed = size > 8 && size > wheelMagnitude * 2.7 && now - wheelMove > 180;
-  if (gap > 135 || sign !== wheelSign || renewed || (discrete && now - wheelMove >= 150)) {
-    wheelTotal = 0;
-    wheelLatched = false;
-  }
-  wheelLast = now;
-  wheelSign = sign;
-  wheelMagnitude = size;
-  if (wheelLatched) return;
-  wheelTotal += size;
-  if (wheelTotal < (e.deltaMode === 1 ? 28 : 42)) return;
-  wheelMove = now;
-  wheelLatched = true;
-  step(sign);
-}, { passive: false });
-
 byId('add-to-cart').addEventListener('click', () => {
   if (!detailItem) return;
   cart.add(detailItem.id,detailItem.copies ? copySelection.get(detailItem.id) ?? 0 : null);
