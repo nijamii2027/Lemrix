@@ -513,6 +513,7 @@ html[data-motion="reduced"] #photo-zoom[open],html[data-motion="reduced"] #photo
 #detail{max-width:1460px;gap:clamp(28px,4.5vw,68px);padding-top:clamp(24px,3vw,42px)}
 #detail .detail-heading{gap:24px}
 #detail .detail-heading h1{font:700 clamp(1.75rem,2.5vw,2.55rem)/1.13 DM,Arial,sans-serif;letter-spacing:-.045em;text-transform:none;text-wrap:pretty;margin-top:10px}
+#detail .detail-heading h1:focus{outline:none}
 #detail .detail-family{font-size:.73rem;letter-spacing:.1em;color:var(--navy)}
 #detail .detail-format{font-size:.9rem;line-height:1.5;color:var(--muted);margin-top:12px}
 #detail-price{font-size:clamp(1.8rem,2.65vw,2.45rem);letter-spacing:-.045em;font-weight:700}
@@ -534,6 +535,14 @@ html[data-motion="reduced"] #photo-zoom[open],html[data-motion="reduced"] #photo
 #detail-return{font-size:.8rem;min-height:40px}
 .shop-editing #detail .photo-hint{display:none}
 @media(min-width:1000px) and (min-height:720px){#detail .detail-mast{position:sticky;top:calc(var(--header) + 24px)}}
+@media(min-width:821px) and (max-width:1100px){
+  .mast{padding-inline:24px;column-gap:14px}
+  .wordmark-row{--link-space:18px}
+  .mast .shop-shortcuts{gap:4px}
+  .mast .utilities{gap:3px}
+  .mast .account-opener{width:34px;padding:0}
+  #account-nav-label{display:none}
+}
 @media(max-width:740px){
   #detail{gap:24px;padding-top:20px}
   #detail .detail-heading{gap:20px}
