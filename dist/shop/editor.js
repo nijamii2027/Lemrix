@@ -93,9 +93,14 @@
     renderRoute();
   }
   async function loadEditor() {
+    if (!el('set-picker-style')) {
+      const style=document.createElement('link');
+      style.id='set-picker-style';style.rel='stylesheet';style.href='set-picker.css?v=1';
+      document.head.append(style);
+    }
     const files = ['set-directory.js','taxonomy.js','photo-studio.js','scan-reader.js','capture-desk.js','inline-editor.js'];
     const updated=new Set(['taxonomy.js','photo-studio.js','scan-reader.js','capture-desk.js','inline-editor.js']);
-    await Promise.all(files.map(file=>loadShopScript(updated.has(file)?file+'?v=7':file)));
+    await Promise.all(files.map(file=>loadShopScript(updated.has(file)?file+'?v=8':file)));
     desk ||= window.LemrixCapture(form);
     inline ||= window.LemrixInlineEditor({read,write,toggleRemoval,busy:()=>busy});
   }
@@ -291,7 +296,7 @@
     form.reset();form.classList.remove('photos-only');form.noValidate=false;
     el('edit-title').textContent='Add product';
     field('category').value='Singles';
-    field('collection').value='recently-added';
+    field('collection').value='';
     syncPreorderFields();
     const label=document.createElement('label');label.textContent='Price (AUD)';
     const input=document.createElement('input');

@@ -7,7 +7,7 @@ let lastBrowseHash = '';
 
 const collections = {
   __proto__: null,
-  'recently-added': { title: 'Recently added', intro: 'The latest additions to the shop.' },
+  'recently-added': { title: 'Recently added', intro: 'New to the shop in the last 7 days.' },
   'pre-orders': { title: 'Pre-orders', intro: 'Reserve upcoming releases. Each open pre-order shows its expected dispatch date.' }
 };
 const dollars = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', currencyDisplay: 'code' });
@@ -38,9 +38,10 @@ function itemFormat(item) {
 }
 const imagePath = item => item.image || 'art/' + item.id + '.webp';
 const detailHash = item => '#item/' + item.id;
-const filteredProducts = () => window.LemrixCollection.apply(products.filter(item =>
+const filteredProducts = (now = Date.now()) => window.LemrixCollection.apply(products.filter(item =>
+  category === 'recently-added' ? window.LemrixCatalogueState.isRecent(item, now) :
   category === 'All items' || item.category === category || item.collection === category
-));
+), {recent:category === 'recently-added'});
 const currentHash = () => window.location.hash;
 
 // Legacy view URLs remain compatible, but always open the catalogue.
@@ -72,7 +73,7 @@ function createImage(product, loading = 'eager') {
   return image;
 }
 
-function tileFor(item, index) {
+function tileFor(item, index, now = Date.now()) {
   const link = document.createElement('a');
   link.href = detailHash(item);
   link.className = 'tile';
@@ -80,6 +81,13 @@ function tileFor(item, index) {
   art.className = 'tile-art';
   art.dataset.photo = item.image ? 'uploaded' : 'illustration';
   art.append(createImage(item, index === 0 ? 'eager' : 'lazy'));
+  if (window.LemrixCatalogueState.isRecent(item, now)) {
+    const fresh = document.createElement('span');
+    fresh.className = 'new-badge';
+    fresh.textContent = 'NEW';
+    fresh.setAttribute('aria-label', 'New — added in the last 7 days');
+    art.append(fresh);
+  }
   const grade=window.LemrixCollection.badge(item);
   if(grade){const badge=document.createElement('span');badge.className='grade-badge';badge.textContent=grade;art.append(badge);}
   const title = document.createElement('h2');
@@ -139,9 +147,10 @@ function syncCategoryMenu() {
 }
 function renderBrowse() {
   syncCategoryMenu();
-  window.LemrixCollection.sync();
+  window.LemrixCollection.sync({recent:category === 'recently-added'});
   window.LemrixOffers?.setCopy(null);
-  const list = filteredProducts();
+  const now = Date.now();
+  const list = filteredProducts(now);
   byId('browse').hidden = false;
   byId('detail').hidden = true;
   byId('catalogue').hidden = false;
@@ -155,14 +164,14 @@ function renderBrowse() {
     else link.removeAttribute('aria-current');
   }
   byId('back-link').href = '../';
-  byId('back-link').setAttribute('aria-label', 'Back to Lemrix home');
-  byId('back-link').title = 'Back to Lemrix home';
+  byId('back-link').setAttribute('aria-label', 'Go back to Lemrix home');
+  byId('back-link').title = 'Go back to Lemrix home';
   document.title = (collections[category]?.title || 'The shop') + ' · Lemrix TCG';
   byId('listing-title').textContent = window.LemrixCollection.selectedSet() || collections[category]?.title || category;
   byId('collection-intro').hidden = !collections[category];
   byId('collection-intro').textContent = collections[category]?.intro || '';
   byId('result-count').textContent = list.length + (list.length === 1 ? ' item' : ' items');
-  const tiles = list.map(tileFor);
+  const tiles = list.map((item, index) => tileFor(item, index, now));
   if (window.shopEditor?.active) tiles.push(addProductTile());
   byId('tiles').replaceChildren(...tiles);
   byId('empty').hidden = !!list.length;
@@ -171,7 +180,10 @@ function renderBrowse() {
     byId('empty').firstElementChild.textContent = 'The collection could not load. You can try again.';
     return;
   }
-  byId('empty').firstElementChild.textContent = window.LemrixCollection.selectedSet()?'There are no matching Lemrix listings for this set yet.':'There are no matching items in this collection.';
+  byId('empty').firstElementChild.textContent = window.LemrixCollection.selectedSet()
+    ? 'No items match this set and your current filters.'
+    : category === 'recently-added' ? 'No new listings match your filters from the last 7 days. Browse all items to see the full collection.'
+    : 'No items match your current filters.';
 }
 
 function updateCartState() {
@@ -474,8 +486,8 @@ function renderDetail(item) {
   byId('edit-hero-photo').hidden = !window.shopEditor?.active;
   const back = history.state?.lemrixCollection || lastBrowseHash || '#catalogue';
   byId('back-link').setAttribute('href', back);
-  byId('back-link').setAttribute('aria-label', 'Back to collection');
-  byId('back-link').title = 'Back to collection';
+  byId('back-link').setAttribute('aria-label', 'Go back to collection');
+  byId('back-link').title = 'Go back to collection';
   byId('detail-return').setAttribute('href', back);
   byId('detail-name').textContent = item.name;
   byId('detail-family').textContent = item.category;
@@ -516,8 +528,8 @@ function renderRoute(event) {
   if (hash === '#track' || hash.startsWith('#track/')) {
     byId('browse').hidden=true; byId('detail').hidden=true; byId('tracking-page').hidden=false;
     byId('back-link').href='#catalogue';
-    byId('back-link').setAttribute('aria-label','Back to collection');
-    byId('back-link').title='Back to collection';
+    byId('back-link').setAttribute('aria-label','Go back to collection');
+    byId('back-link').title='Go back to collection';
     document.title='Track your order · Lemrix TCG';
     if(event) { window.scrollTo(0,0); byId('tracking-heading').focus({preventScroll:true}); }
     import('./tracking.js').then(module => {
@@ -528,8 +540,8 @@ function renderRoute(event) {
   if (hash==='#cart' || new URLSearchParams(hash.slice(1)).get('category')==='Saved') {
     byId('browse').hidden=true; byId('detail').hidden=true;
     byId('back-link').href='#catalogue';
-    byId('back-link').setAttribute('aria-label','Back to collection');
-    byId('back-link').title='Back to collection';
+    byId('back-link').setAttribute('aria-label','Go back to collection');
+    byId('back-link').title='Go back to collection';
     cart.open();
     if (event) refreshStock();
     if(event) { window.scrollTo(0,0); byId('cart-title').focus({preventScroll:true}); }

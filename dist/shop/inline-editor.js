@@ -334,7 +334,7 @@ window.LemrixInlineEditor = function createInlineEditor({read, write, toggleRemo
     for(const [id,key,label] of [['detail-description','description','Description'],['detail-notes','notes','Design notes']])
       el(id).replaceChildren(control(item,key,label,row[key],{required:key==='description',multiline:true,placeholder:'Add '+label.toLowerCase()}));
     const availability=control(item,'availability','Availability',row.availability||defaultAvailability,{multiline:true,placeholder:defaultAvailability,defaultText:defaultAvailability});
-    const collection=control(item,'collection','Collection',row.collection||'',{options:[['','Main collection'],['recently-added','Recently added'],['pre-orders','Pre-orders']]});
+    const collection=control(item,'collection','Collection',row.collection==='pre-orders'?'pre-orders':'',{options:[['','Regular listing'],['pre-orders','Pre-orders']]});
     const settings=document.createElement('span');settings.className='availability-fields';
     for(const [label,input] of [['Collection',collection]]){
       const wrap=document.createElement('label');wrap.append(label,input);settings.append(wrap);

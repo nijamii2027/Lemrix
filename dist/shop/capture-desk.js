@@ -265,7 +265,8 @@ window.LemrixCapture = function createDesk(form) {
   }
   field('category').addEventListener('change',()=>{categoryWasSet=true;});
   field('productType').onchange=()=>{kindWasSet=true;if(!categoryWasSet)window.LemrixTaxonomy.selectValue(field('category'),groups[field('productType').value]);};
-  field('set').addEventListener('change',()=>{const match=directory().find(s=>s.name===field('set').value && (!field('language').value||s.language===field('language').value));if(match)window.LemrixTaxonomy.selectValue(field('series'),match.series);});
+  // Set selection and its matching era/language are shared with the inline editor.
+  // LemrixTaxonomy preserves owner-written metadata when a different set is chosen.
   function validate(){
     if(scanning || scanTimer)return 'Wait for photo autofill to finish, or choose Stop autofill to enter the details yourself.';
     if(loading || [...entries.values()].some(v=>!v.blob))return 'Wait for the crop to finish or replace the unreadable photo.';

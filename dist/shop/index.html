@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
   <link rel="preload" href="../assets/dm-sans-700.woff2" as="font" type="font/woff2" crossorigin>
   <script src="../motion.js"></script>
-  <link rel="stylesheet" href="shop.css?v=12">
+  <link rel="stylesheet" href="shop.css?v=13">
   <link rel="stylesheet" href="offers.css">
   <link rel="stylesheet" href="../store-transition.css">
   <script src="../store-transition.js"></script>
@@ -24,21 +24,22 @@
   <script defer src="listing-name.js?v=1"></script>
   <script defer src="offers.js"></script>
   <script defer src="photo-display.js?v=6"></script>
-  <script defer src="collection.js?v=8"></script>
+  <script defer src="catalogue-state.js?v=1"></script>
+  <script defer src="collection.js?v=9"></script>
   <script defer src="rewards.js?v=2"></script>
   <script defer src="logo-peek.js"></script>
   <script defer src="cart.js?v=2"></script>
-  <script defer src="shop.js?v=10"></script>
-  <script defer src="editor.js?v=8"></script>
+  <script defer src="shop.js?v=11"></script>
+  <script defer src="editor.js?v=9"></script>
   <link rel="stylesheet" href="editor.css?v=7">
-  <link rel="stylesheet" href="collectors.css?v=4">
+  <link rel="stylesheet" href="collectors.css?v=5">
   <link rel="stylesheet" href="logo-peek.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to collection</a>
   <header class="mast">
     <nav class="shop-shortcuts" aria-label="Shop shortcuts">
-      <a class="back-link" id="back-link" href="../" aria-label="Back to Lemrix home" title="Back to Lemrix home"><i class="mark arrow left" aria-hidden="true"></i></a>
+      <a class="back-link" id="back-link" href="../" aria-label="Go back to Lemrix home" title="Go back to Lemrix home"><i class="mark arrow left" aria-hidden="true"></i><span class="back-label">Go back</span></a>
       <button type="button" id="nav-rewards" aria-haspopup="dialog">Lem Points</button>
     </nav>
     <nav class="wordmark-row" aria-label="Site navigation">
@@ -86,9 +87,10 @@
         <form id="catalogue-tools" class="catalogue-tools" aria-label="Filter and sort listings">
           <label>Product<select name="type"><option value="">All types</option><option value="card">Raw singles</option><option value="slab">Graded cards</option><option value="box">Sealed boxes</option><option value="pack">Packs</option><option value="accessory">Accessories</option></select></label>
           <label>Language<select name="language"><option value="">Any language</option><option>English</option><option>Japanese</option><option>Korean</option><option>Chinese</option><option>Other</option></select></label>
-          <label>Sort<select name="sort"><option value="">Featured</option><option value="low">Price, low to high</option><option value="high">Price, high to low</option><option value="new">Newest first</option><option value="name">Name, A–Z</option></select></label>
+          <label class="set-filter">Browse sets<select name="set" aria-describedby="set-filter-note"><option value="">All stocked sets</option></select></label>
+          <label class="sort-filter">Sort<select name="sort"><option value="">Featured</option><option value="low">Price, low to high</option><option value="high">Price, high to low</option><option value="new">Newest first</option><option value="name">Name, A–Z</option></select></label>
           <label class="stock-choice"><input type="checkbox" name="stock">In stock</label>
-        </form><div id="applied-set" hidden><span></span> <button type="button" aria-label="Clear selected set">×</button></div>
+        </form><span class="sr-only" id="set-filter-note">Only sets with available stock are shown.</span><div id="applied-set" hidden><span></span> <button type="button" aria-label="Clear selected set">×</button></div>
         <div id="tiles" class="tiles"></div>
         <div id="empty" class="empty" hidden><p></p><button type="button" class="quiet-link" id="reset-filter">Browse all items</button></div>
       </div>
@@ -299,7 +301,7 @@
     <div id="crop-review" hidden><p id="photo-quality" role="status"></p><div id="crop-corners" hidden></div><img id="crop-proof" alt="Product photo preview" hidden><div class="desk-actions"><label><input type="checkbox" id="desk-crop"> Crop / straighten (optional)</label><button type="button" aria-pressed="false" id="crop-preview-toggle">Preview result</button><button type="button" id="desk-rotate">Rotate 90°</button><label><input type="checkbox" id="desk-balance">Balance lighting</label></div></div>
     <p id="capture-hint" class="sub" role="status"></p><button type="button" class="secondary" id="read-label" disabled>Autofill from photo</button>
   </section>
-  <label>Product name<input name="name" maxlength="100" required></label><label>Description<textarea name="description" rows="3" maxlength="3000" required></textarea></label><label><span id="new-quantity-label">Stock quantity</span><input placeholder="Unset" name="quantity" type="number" inputmode="numeric" min="0" max="1000000" step="1"></label><div class="cols"><label>Format<input name="format" maxlength="100"></label><label>Collection<select name="collection"><option value="">Main collection</option><option value="recently-added">Recently added</option><option value="pre-orders">Pre-orders</option></select></label></div><label id="new-dispatch" hidden>Expected dispatch date<input type="date" name="preorderDispatch"><small>Leave blank to keep pre-orders closed.</small></label><details open class="card-fields"><summary>Collector details</summary><div class="cols">
+  <label>Product name<input name="name" maxlength="100" required></label><label>Description<textarea name="description" rows="3" maxlength="3000" required></textarea></label><label><span id="new-quantity-label">Stock quantity</span><input placeholder="Unset" name="quantity" type="number" inputmode="numeric" min="0" max="1000000" step="1"></label><div class="cols"><label>Format<input name="format" maxlength="100"></label><label>Collection<select name="collection"><option value="">Regular listing</option><option value="pre-orders">Pre-orders</option></select></label></div><label id="new-dispatch" hidden>Expected dispatch date<input type="date" name="preorderDispatch"><small>Leave blank to keep pre-orders closed.</small></label><details open class="card-fields"><summary>Collector details</summary><div class="cols">
   <label>Set<select name="set"></select></label><label>Era / series<select name="series"></select></label>
   <label>Card number<input name="cardNumber" maxlength="35"></label><label>Language<select name="language"><option value="">Choose language</option><option>English</option><option>Japanese</option><option>Korean</option><option>Chinese</option><option>Other</option></select></label>
   <label>Grading company<select name="grader"></select></label><label>Grade<input name="grade" maxlength="30"></label>
