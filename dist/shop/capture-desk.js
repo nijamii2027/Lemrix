@@ -5,11 +5,32 @@ window.LemrixCapture = function createDesk(form) {
   const groups={card:'Singles',slab:'Slabs',pack:'Packs',box:'Packs',accessory:'Accessories'};
   const thumbs=[...form.querySelectorAll('[data-capture]')];
   const key=face=>copy+':'+face;
-  const entries=new Map(), incoming=new Map(), suggested=new Map();
+  const entries=new Map(), incoming=new Map(), suggested=new Map(), edited=new Set();
   const directory=()=>window.LemrixSets||[];
   let kindWasSet=false,categoryWasSet=false,cameraGeneration=0,correction,previewing=false,shutterBusy=false;
-  let item,copy=0,side='front',epoch=0,scanEpoch=0,loading=0,stream,cleanup,changed,scanTimer;
+  let item,copy=0,side='front',epoch=0,scanEpoch=0,loading=0,stream,cleanup,changed,scanTimer,scanning=false,hasScanned=false;
   function tell(value){id('capture-hint').textContent=value;}
+  function paintScan(){
+    const button=id('read-label');
+    button.hidden=!!item;
+    button.disabled=!scanning && (!entries.get(key('front'))?.prepared || incoming.size>0);
+    button.textContent=scanning?'Stop autofill':hasScanned?'Autofill again':'Autofill from photo';
+    button.setAttribute('aria-busy',String(scanning));
+  }
+  function cancelScan(){
+    scanEpoch++;clearTimeout(scanTimer);scanTimer=null;scanning=false;
+    window.LemrixScan?.cancel();paintScan();
+  }
+  function clearSuggestions(){
+    for(const [name,value] of suggested){
+      const input=field(name);
+      if(edited.has(name) || input.value!==value)continue;
+      const empty=name==='category'?'Singles':name==='productType'?'card':'';
+      if(window.LemrixTaxonomy.has(name))window.LemrixTaxonomy.selectValue(input,empty);
+      else input.value=empty;
+    }
+    suggested.clear();
+  }
   function stop() {
     cameraGeneration++;
     stream?.getTracks().forEach(track=>track.stop());
@@ -21,8 +42,8 @@ window.LemrixCapture = function createDesk(form) {
     if(entry?.url)URL.revokeObjectURL(entry.url);
   }
   function reset(){
-    epoch++;scanEpoch++;window.LemrixScan?.cancel();loading=0;clearTimeout(scanTimer);stop();cleanup?.();cleanup=null;
-    entries.forEach(discard);entries.clear();incoming.clear();suggested.clear();correction=null;previewing=false;shutterBusy=false;
+    epoch++;cancelScan();loading=0;stop();cleanup?.();cleanup=null;
+    entries.forEach(discard);entries.clear();incoming.clear();suggested.clear();edited.clear();correction=null;previewing=false;shutterBusy=false;hasScanned=false;
   }
   function open(row,markDirty,copyIndex=0,face='front') {
     reset();item=row;kindWasSet=!!row;categoryWasSet=!!row;changed=markDirty;copy=row?.copies?.[copyIndex]?copyIndex:0;side=face==='back'?'back':'front';
@@ -35,7 +56,13 @@ window.LemrixCapture = function createDesk(form) {
     select.replaceChildren(...(row?.copies||[]).map((c,i)=>new Option('Copy '+String.fromCharCode(65+i)+' · '+c.condition,i)));
     if(row?.copies)select.value=String(copy);
     id('capture-copy-wrap').hidden=!row?.copies;
-    tell('Photograph the product upright against a plain, contrasting mat. Keep all four edges in frame.');
+    id('camera-start').textContent=item?'Take photo':'Take photo & autofill';
+    id('desk-upload').textContent=item?'Upload photo':'Upload & autofill';
+    if(id('capture-intro'))id('capture-intro').textContent=item?
+      'Replace the front or back photo. Your listing details stay as you saved them.':
+      'Take a front photo to fill in the card details. Add the back, then review and price your listing.';
+    tell(item?'Choose a side, then take or upload its replacement photo.':
+      'Start with the front. Card details fill in automatically; review them and set your price.');
     paint();
   }
   function previous(face){
@@ -51,7 +78,7 @@ window.LemrixCapture = function createDesk(form) {
     }
     const cur=entries.get(key(side));
     id('crop-review').hidden=!cur?.prepared;
-    id('read-label').hidden=!entries.get(key('front'))?.prepared;
+    paintScan();
     id('desk-shutter').textContent='Capture '+side;id('desk-shutter').disabled=shutterBusy;
     if(cur!==correction){
       cleanup?.();cleanup=null;correction=cur;previewing=false;
@@ -91,8 +118,8 @@ window.LemrixCapture = function createDesk(form) {
     if(!file)return;
     const at=epoch,slot=key(face);
     const entry={slot,prepared:null,url:null,blob:null,rotation:0,balance:false,crop:false,seq:0};
-    incoming.set(slot,entry);loading++;changed();scanEpoch++;clearTimeout(scanTimer);
-    tell('Finding the product edges…');
+    incoming.set(slot,entry);loading++;changed();cancelScan();
+    tell('Preparing your original photo…');
     try{
       const kind=kindWasSet?field('productType').value:'auto';
       entry.prepared=await window.LemrixPhoto.openPhoto(file,kind==='pack'?'box':kind);
@@ -101,27 +128,35 @@ window.LemrixCapture = function createDesk(form) {
       if(epoch!==at || incoming.get(slot)!==entry)return;
       entry.url=URL.createObjectURL(entry.blob);
       const previousEntry=entries.get(slot);
+      if(!item && face==='front' && previousEntry){clearSuggestions();hasScanned=false;}
       entries.set(slot,entry);
       if(fromCamera && side===face && face==='front')side='back';
       paint();discard(previousEntry);
       tell(fromCamera && side==='back' && face==='front'?'Front ready. Capture the back.':
         'Photo ready. Original framing kept. Enable Crop only if you need it.');
-      if(!item)scanTimer=setTimeout(readLabel,450);
+      if(!item && entries.get(key('front'))?.prepared)scanTimer=setTimeout(()=>{scanTimer=null;readLabel();},450);
     }catch(e){if(at===epoch && incoming.get(slot)===entry)tell(e.message||'Could not read this photo.');}
     finally{
       if(entries.get(slot)!==entry)discard(entry);
-      if(at===epoch){if(incoming.get(slot)===entry)incoming.delete(slot);loading--;}
+      if(at===epoch){if(incoming.get(slot)===entry)incoming.delete(slot);loading--;paintScan();}
     }
   }
   function applySuggestions(fields,before) {
-    const accepted=[];
-    for(const [n,raw] of Object.entries(fields||{})) {
+    const accepted=[],preserved=[];
+    // Apply the grade and number first, so an automatic title reflects the
+    // fields the owner will actually save, including their deliberate edits.
+    const values=Object.entries(fields||{}).sort(([a],[b])=>(a==='name')-(b==='name'));
+    for(const [n,raw] of values) {
       if((kindWasSet && (n==='productType'||n==='category')) || (categoryWasSet && n==='category'))continue;
       if(!raw||!['name','category','format',...names].includes(n))continue;
-      const input=field(n),value=String(raw);
-      if(!input||input.value!==before[n])continue;
+      const input=field(n);
+      let value=String(raw);
+      if(n==='name')value=[value,field('cardNumber').value,
+        [field('grader').value,field('grade').value].filter(Boolean).join(' ')].filter(Boolean).join(' ');
+      if(!input)continue;
+      if(edited.has(n) || input.value!==before[n]){if(input.value!==value)preserved.push(n);continue;}
       const provisional=n==='category'&&input.value==='Singles' || n==='productType'&&input.value==='card';
-      if(input.value && input.value!==suggested.get(n) && !(provisional && !item))continue;
+      if(input.value && input.value!==suggested.get(n) && !(provisional && !item)){if(input.value!==value)preserved.push(n);continue;}
       if(window.LemrixTaxonomy.has(n))window.LemrixTaxonomy.selectValue(input,value);
       else {
         if(input.tagName==='SELECT' && ![...input.options].some(o=>o.value===value))continue;
@@ -129,30 +164,55 @@ window.LemrixCapture = function createDesk(form) {
       }
       suggested.set(n,input.value);accepted.push(n);
     }
-    if (fields?.grader && !kindWasSet && (!item && field('productType').value==='card')) field('productType').value='slab';
-    if (fields?.category==='Packs' && !kindWasSet && !item && field('productType').value==='card')field('productType').value=/box|tin|bundle/i.test(fields.format||'')?'box':'pack';
-    return accepted;
+    // Keep this factual: the recognized card/format, number and set are enough
+    // to start the required description. Grade stays in its dedicated fields.
+    const identity=[accepted.includes('name')?fields.name:accepted.includes('format')?fields.format:'',
+      accepted.includes('cardNumber')?field('cardNumber').value:''].filter(Boolean).join(' ');
+    const facts=[identity,accepted.includes('set')?field('set').value:''].filter(Boolean);
+    if(facts.length){
+      const input=field('description'),value=facts.join(' · ')+'.';
+      if(!edited.has('description') && input.value===before.description &&
+        (!input.value || input.value===suggested.get('description'))){
+        input.value=value.slice(0,input.maxLength>0?input.maxLength:3000);
+        suggested.set('description',input.value);accepted.push('description');
+      }else if(input.value!==value)preserved.push('description');
+    }
+    return {accepted,preserved};
   }
   async function readLabel() {
     const front=entries.get(key('front')),back=entries.get(key('back'));
-    if(item || !front?.prepared)return;
-    const version=++scanEpoch,copyAt=copy;
-    const before=Object.fromEntries(['name','category','format',...names].map(n=>[n,field(n).value]));
+    if(item || !front?.prepared || incoming.size)return;
+    clearTimeout(scanTimer);scanTimer=null;
+    const version=++scanEpoch,copyAt=copy,at=epoch;
+    scanning=true;paintScan();
+    const isCurrent=()=>version===scanEpoch && at===epoch && copy===copyAt &&
+      front===entries.get(key('front')) && back===entries.get(key('back'));
+    const before=Object.fromEntries(['name','description','category','format',...names].map(n=>[n,field(n).value]));
     const object=entry=>entry?.prepared?.forLabel(entry.rotation) || null;
     try {
-      tell('Reading the label on this device. You can keep editing.');
+      tell('Reading the photo… You can keep editing; your changes will be kept.');
       const photos=await Promise.all([object(front),object(back)]);
-      if(version!==scanEpoch||copy!==copyAt)return;
-      const result=await window.LemrixScan.read(...photos);
-      if(version!==scanEpoch||copy!==copyAt)return;
+      if(!isCurrent())return;
+      const result=await window.LemrixScan.read(...photos,{onProgress:message=>{
+        if(isCurrent())tell(message+' Your edits are kept.');
+      }});
+      if(!isCurrent())return;
       if(result.cancelled)return;
-      if(result.warning?.includes('certificate readings disagree') && suggested.has('certificate') && field('certificate').value===suggested.get('certificate')){
-        field('certificate').value='';suggested.delete('certificate');changed();
+      hasScanned=true;
+      for(const name of ['certificate','grade'])if(result.warning?.includes(name+' readings disagree') && !edited.has(name) && suggested.has(name) && field(name).value===suggested.get(name)){
+        field(name).value='';suggested.delete(name);changed();
       }
-      const accepted=applySuggestions(result.fields,before);
+      const {accepted,preserved}=applySuggestions(result.fields,before);
       if(accepted.length)changed();
-      tell(result.warning || (accepted.length?'Suggested details are filled in. Compare them with the label before saving.':'Check the label and fill in any missing details.'));
-    }catch{if(version===scanEpoch)tell('The label could not be read. You can enter the details below.');}
+      const conflict=window.LemrixListingGradeConflict?.(field('name').value,
+        Object.fromEntries(names.map(n=>[n,field(n).value])));
+      const summary=accepted.length?'Autofilled '+accepted.length+' fields. Review the details'+
+        (!back && ['card','slab'].includes(field('productType').value)?', add the back photo':'')+' and set your price.':
+        'No new fields were filled. You can retake the front photo or complete the details below.';
+      tell([summary,preserved.length?'Your typed details were kept.':'',result.warning,conflict].filter(Boolean).join(' '));
+      form.dispatchEvent(new CustomEvent('lemrix:autofill',{bubbles:true,detail:{fields:result.fields,accepted}}));
+    }catch{if(isCurrent())tell('Could not autofill this photo. Try a straight, well-lit front photo or enter the details below.');}
+    finally{if(isCurrent()){scanning=false;paintScan();}}
   }
   async function startCamera(preferredDevice){
     const at=epoch;
@@ -172,7 +232,7 @@ window.LemrixCapture = function createDesk(form) {
       id('camera-picker').hidden=choices.length<2;
     }catch(e){if(at===epoch && requestNumber===cameraGeneration){stop();tell('Camera unavailable. Upload a photo, or use your device camera.');id('mobile-pick').hidden=false;}}
   }
-  id('capture-copy').onchange=e=>{scanEpoch++;copy=Number(e.target.value);side='front';paint();};
+  id('capture-copy').onchange=e=>{cancelScan();copy=Number(e.target.value);side='front';paint();};
   thumbs.forEach(b=>b.onclick=()=>{side=b.dataset.capture;paint();});
   id('camera-start').onclick=()=>startCamera();id('desk-camera').onchange=e=>startCamera(e.target.value);id('camera-stop').onclick=stop;
   id('desk-shutter').onclick=async()=>{
@@ -192,12 +252,22 @@ window.LemrixCapture = function createDesk(form) {
   id('crop-preview-toggle').onclick=()=>{previewing=!previewing;paint();};
   id('desk-crop').onchange=e=>{const entry=entries.get(key(side));if(entry){entry.crop=e.target.checked;previewing=false;paint();refreshPhoto(entry);}};
   id('desk-balance').onchange=e=>{const entry=entries.get(key(side));if(entry){entry.balance=e.target.checked;refreshPhoto(entry);}};
-  id('desk-rotate').onclick=()=>{const entry=entries.get(key(side));if(entry){entry.rotation=(entry.rotation+1)%4;refreshPhoto(entry).then(readLabel);}};
-  id('read-label').onclick=readLabel;
+  id('desk-rotate').onclick=()=>{const entry=entries.get(key(side));if(entry){cancelScan();entry.rotation=(entry.rotation+1)%4;refreshPhoto(entry).then(readLabel);}};
+  id('read-label').onclick=()=>{
+    if(scanning){cancelScan();tell('Autofill stopped. You can enter the details or try again.');}
+    else readLabel();
+  };
+  // An intentional clear counts as an edit too. A delayed scan must not put
+  // old text back after the owner has removed it.
+  for(const name of ['name','description','category','format',...names]){
+    const input=field(name);
+    for(const event of ['input','change'])input.addEventListener(event,()=>edited.add(name));
+  }
   field('category').addEventListener('change',()=>{categoryWasSet=true;});
   field('productType').onchange=()=>{kindWasSet=true;if(!categoryWasSet)window.LemrixTaxonomy.selectValue(field('category'),groups[field('productType').value]);};
   field('set').addEventListener('change',()=>{const match=directory().find(s=>s.name===field('set').value && (!field('language').value||s.language===field('language').value));if(match)window.LemrixTaxonomy.selectValue(field('series'),match.series);});
   function validate(){
+    if(scanning || scanTimer)return 'Wait for photo autofill to finish, or choose Stop autofill to enter the details yourself.';
     if(loading || [...entries.values()].some(v=>!v.blob))return 'Wait for the crop to finish or replace the unreadable photo.';
     if(item && !entries.size)return 'Choose a photo to save.';
     if(!item && !entries.has('0:front'))return 'Add a front photo first.';

@@ -11,7 +11,7 @@ function offerListing(items, itemId, copy, env) {
   const listing = forShop(item, checkoutMode(env));
   const selected = copy === null && !item.copies ? listing : Number.isInteger(copy) && listing.copies?.[copy];
   if (!selected?.canBuy) reject(409, 'This item is currently unavailable.');
-  return {name:item.name, condition:selected.condition || '', listCents:selected.cents};
+  return {name:listing.name, condition:selected.condition || '', listCents:selected.cents};
 }
 
 async function offerStatus(env, record) {

@@ -217,6 +217,8 @@ async function applyListing(items,body,env) {
     if(card.grader?.toUpperCase()==='PSA' && card.certificate && !/^\d{5,12}$/.test(card.certificate))reject(400,'Check the PSA certificate number.');
     next.card=card;
   }
+  next.name=LemrixListingName(next);
+  if(next.name.length>100)reject(400,'Shorten the product name so its grading details fit.');
   async function photoReference(value,previous) {
     if (value===previous || value===undefined || value==='')return previous;
     const match=typeof value==='string' && value.match(photoPath);

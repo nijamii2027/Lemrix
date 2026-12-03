@@ -8,7 +8,7 @@ for(const [name,code] of Object.entries(src))new Script(code,{filename:name+'.js
 const html=await read('dist/shop/index.html'),css=await read('dist/shop/shop.css');
 assert.match(html,/data-category="Slabs"/);
 assert.match(html,/<option>Slabs<\/option>/);
-assert.match(src['inline-editor'],/add\('category','Category',row.category/);
+assert.match(src['inline-editor'],/categoryControl\(item\)/);
 assert.match(src['capture-desk'],/slab:'Slabs'/);
 assert.match(src['scan-reader'],/fields.category='Slabs';fields.format='Graded card'/);
 assert.equal((html.match(/id="detail-art"/g)||[]).length,1);

@@ -6,25 +6,30 @@
   <meta name="theme-color" content="#f8f8f6">
   <meta name="description" content="Shop trading cards, packs and accessories from Lemrix TCG. Browse the showroom or catalogue and see prices in Australian dollars.">
   <title>The shop · Lemrix TCG</title>
-  <link rel="icon" href="../assets/lemrix-logo.webp" type="image/webp">
+  <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <link rel="icon" href="/favicon-32.png?v=2" type="image/png" sizes="32x32">
+  <link rel="icon" href="/favicon-192.png?v=2" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" sizes="180x180">
   <link rel="preload" href="../assets/dm-sans-700.woff2" as="font" type="font/woff2" crossorigin>
   <script src="../motion.js"></script>
-  <link rel="stylesheet" href="shop.css?v=9">
+  <link rel="stylesheet" href="shop.css?v=10">
   <link rel="stylesheet" href="offers.css">
   <link rel="stylesheet" href="../store-transition.css">
   <script src="../store-transition.js"></script>
   <script>window.products = [];</script>
   <script defer src="catalogue.js" onerror="window.catalogueLoadFailed = true"></script>
+  <script defer src="listing-name.js?v=1"></script>
   <script defer src="offers.js"></script>
   <script defer src="photo-display.js?v=6"></script>
-  <script defer src="collection.js?v=6"></script>
+  <script defer src="collection.js?v=7"></script>
   <script defer src="rewards.js?v=2"></script>
   <script defer src="logo-peek.js"></script>
   <script defer src="cart.js?v=2"></script>
-  <script defer src="shop.js?v=8"></script>
-  <script defer src="editor.js?v=6"></script>
-  <link rel="stylesheet" href="editor.css?v=5">
-  <link rel="stylesheet" href="collectors.css?v=3">
+  <script defer src="showroom-layout.js?v=1"></script>
+  <script defer src="shop.js?v=9"></script>
+  <script defer src="editor.js?v=7"></script>
+  <link rel="stylesheet" href="editor.css?v=6">
+  <link rel="stylesheet" href="collectors.css?v=4">
   <link rel="stylesheet" href="logo-peek.css">
 </head>
 <body>
@@ -39,7 +44,7 @@
       <a class="wordmark" href="./" aria-label="Lemrix TCG shop"><img data-store-emblem src="../assets/lemrix-wordmark.webp" alt="" fetchpriority="high"></a>
       <span class="more-scenes">
         <a class="side-link" href="../#about">Meet Aaron</a>
-        <a class="side-link" href="../#after-hours" aria-label="????? — Cook’d × Lemrix">?????</a>
+        <a class="side-link" href="../#after-hours" aria-label="After hours — Cook’d × Lemrix">After hours</a>
       </span>
     </nav>
     <div class="utilities">
@@ -147,18 +152,20 @@
       <div class="detail-mast">
         <div class="detail-object"><button class="closeup" type="button" id="closeup" aria-pressed="false" aria-haspopup="dialog" aria-label="Zoom product photo"><img id="detail-art" alt="" decoding="async"><i class="zoom-mark" aria-hidden="true"></i></button><button id="edit-hero-photo" type="button" class="edit-photo-hit" aria-label="Edit product photos" hidden><span>Edit photos</span></button></div>
         <div id="photo-faces" hidden role="group" aria-label="Product photos"><button type="button" data-side="front" aria-pressed="true">Front</button><button type="button" data-side="back" aria-pressed="false">Back</button></div>
+        <p class="photo-hint">Open the photo to zoom</p>
       </div>
       <div class="detail-wrap">
         <div class="detail-heading">
           <div><p class="detail-family" id="detail-family"></p><h1 id="detail-name"></h1><p class="detail-format" id="detail-format"></p></div>
           <div class="detail-buy"><p id="detail-price" aria-live="polite"></p>
           <div class="detail-actions"><button type="button" class="action" id="checkout-button" hidden>Buy now</button>
-          <button type="button" class="action" id="offer-opener" hidden>Make an offer</button>
-          <button type="button" id="add-to-cart" class="action cart-action"><i class="bag-icon" aria-hidden="true"></i><span id="cart-label">Add to cart</span></button></div><small id="checkout-note" hidden></small><p id="checkout-status" role="status" hidden></p></div>
+          <button type="button" id="add-to-cart" class="action cart-action"><i class="bag-icon" aria-hidden="true"></i><span id="cart-label">Add to cart</span></button>
+          <button type="button" class="action" id="offer-opener" hidden>Make an offer</button></div><small id="checkout-note" hidden></small><p id="checkout-status" role="status" hidden></p></div>
         </div>
         <div class="detail-body">
           <div class="detail-notes">
             <p id="detail-description"></p>
+            <h2 class="detail-section-title" id="card-facts-heading" hidden>Card details</h2>
             <dl id="card-facts" hidden></dl>
             <section class="condition-panel" id="condition-panel" hidden aria-labelledby="condition-heading">
               <h2 id="condition-heading">Inspect a copy</h2>
@@ -167,7 +174,7 @@
               <button type="button" class="copy-offer-link" id="copy-offer">Make an offer on this copy</button>
             </section>
             <details open><summary>Design notes</summary><p id="detail-notes"></p></details>
-            <details><summary>Availability</summary><p id="availability"></p></details>
+            <details><summary>Availability &amp; shipping</summary><p id="availability"></p></details>
           </div>
         </div>
         <a id="detail-return" class="quiet-link" href="#catalogue"><i class="mark arrow left" aria-hidden="true"></i> Back to collection</a>
@@ -303,15 +310,18 @@
     <header><h2 id="edit-title">Add product</h2><button type="button" id="edit-close" class="deal-close" aria-label="Close editor">×</button></header>
 <form id="editor" class="edit-card"><div class="form-body">
   <section id="capture-desk">
-    <div class="desk-heading"><h3>Photo desk</h3><label>Product type<select name="productType"><option value="card">Raw card</option><option value="slab">Graded slab</option><option value="pack">Pack</option><option value="box">Box or tin</option><option value="accessory">Accessory</option></select></label></div>
+    <div class="desk-heading"><h3>Photos &amp; autofill</h3></div>
+    <p id="capture-intro">Take a front photo to fill in the card details. Add the back, then review and price your listing.</p>
+    <div class="desk-classification"><label>Product type<select name="productType"><option value="card">Raw card</option><option value="slab">Graded slab</option><option value="pack">Pack</option><option value="box">Box or tin</option><option value="accessory">Accessory</option></select></label><label>Shop section<select name="category"><option>Singles</option><option>Slabs</option><option>Packs</option><option>Accessories</option></select></label></div>
+    <small id="new-section-help">Choose where this product appears in the shop.</small>
     <label id="capture-copy-wrap" hidden>Photograph copy<select id="capture-copy"></select></label>
     <div class="desk-sides" role="group" aria-label="Choose photo side"><button type="button" data-capture="front" aria-pressed="true"><img alt="" hidden><span>Front</span></button><button type="button" data-capture="back" aria-pressed="false"><img alt="" hidden><span>Back</span></button></div>
-    <div class="desk-actions"><button type="button" id="camera-start">Use camera</button><button type="button" id="mobile-pick" hidden>Device camera</button><button type="button" id="desk-upload">Upload photo</button><input id="desk-file" type="file" accept="image/jpeg,image/png,image/webp" hidden><input id="desk-mobile" type="file" accept="image/*" capture="environment" hidden></div>
+    <div class="desk-actions"><button type="button" id="camera-start">Take photo &amp; autofill</button><button type="button" id="mobile-pick" hidden>Device camera</button><button type="button" id="desk-upload">Upload &amp; autofill</button><input id="desk-file" type="file" accept="image/jpeg,image/png,image/webp" hidden><input id="desk-mobile" type="file" accept="image/*" capture="environment" hidden></div>
     <div id="live-capture" hidden><label id="camera-picker" hidden>Camera<select id="desk-camera"></select></label><video id="desk-video" playsinline muted></video><div class="desk-actions"><button type="button" id="desk-shutter">Capture front</button><button type="button" id="camera-stop">Close camera</button></div></div>
     <div id="crop-review" hidden><p id="photo-quality" role="status"></p><div id="crop-corners" hidden></div><img id="crop-proof" alt="Product photo preview" hidden><div class="desk-actions"><label><input type="checkbox" id="desk-crop"> Crop / straighten (optional)</label><button type="button" aria-pressed="false" id="crop-preview-toggle">Preview result</button><button type="button" id="desk-rotate">Rotate 90°</button><label><input type="checkbox" id="desk-balance">Balance lighting</label></div></div>
-    <p id="capture-hint" class="sub" role="status"></p><button type="button" class="secondary" id="read-label" hidden>Read label again</button>
+    <p id="capture-hint" class="sub" role="status"></p><button type="button" class="secondary" id="read-label" disabled>Autofill from photo</button>
   </section>
-  <label>Product name<input name="name" maxlength="100" required></label><label>Description<textarea name="description" rows="3" maxlength="3000" required></textarea></label><div class="cols"><label>Category<select name="category"><option>Singles</option><option>Slabs</option><option>Packs</option><option>Accessories</option></select></label><label><span id="new-quantity-label">Stock quantity</span><input placeholder="Unset" name="quantity" type="number" inputmode="numeric" min="0" max="1000000" step="1"></label></div><div class="cols"><label>Format<input name="format" maxlength="100"></label><label>Collection<select name="collection"><option value="">Main collection</option><option value="recently-added">Recently added</option><option value="pre-orders">Pre-orders</option></select></label></div><label id="new-dispatch" hidden>Expected dispatch date<input type="date" name="preorderDispatch"><small>Leave blank to keep pre-orders closed.</small></label><details open class="card-fields"><summary>Collector details</summary><div class="cols">
+  <label>Product name<input name="name" maxlength="100" required></label><label>Description<textarea name="description" rows="3" maxlength="3000" required></textarea></label><label><span id="new-quantity-label">Stock quantity</span><input placeholder="Unset" name="quantity" type="number" inputmode="numeric" min="0" max="1000000" step="1"></label><div class="cols"><label>Format<input name="format" maxlength="100"></label><label>Collection<select name="collection"><option value="">Main collection</option><option value="recently-added">Recently added</option><option value="pre-orders">Pre-orders</option></select></label></div><label id="new-dispatch" hidden>Expected dispatch date<input type="date" name="preorderDispatch"><small>Leave blank to keep pre-orders closed.</small></label><details open class="card-fields"><summary>Collector details</summary><div class="cols">
   <label>Set<select name="set"></select></label><label>Era / series<select name="series"></select></label>
   <label>Card number<input name="cardNumber" maxlength="35"></label><label>Language<select name="language"><option value="">Choose language</option><option>English</option><option>Japanese</option><option>Korean</option><option>Chinese</option><option>Other</option></select></label>
   <label>Grading company<select name="grader"></select></label><label>Grade<input name="grade" maxlength="30"></label>

@@ -19,6 +19,7 @@ function validDispatchDate(value) {
 
 function forShop(item, mode) {
   const {checkoutHolds = [], ...publicItem} = item;
+  publicItem.name = LemrixListingName(item);
   const available = Math.max(0, (item.quantity ?? 0) - checkoutHolds.length);
   const demo = mode === 'test';
   const preorder = item.collection === 'pre-orders';
@@ -59,7 +60,7 @@ function selectedListing(items, body, mode) {
   if (cents !== body.expectedCents) reject(409, 'The price changed. Refresh to see the new price.');
   const dispatch = item.collection === 'pre-orders' ? item.preorderDispatch : undefined;
   if (dispatch !== body.expectedDispatch) reject(409, 'Dispatch details changed. Refresh the shop and review the expected dispatch date.');
-  const title = selected ? item.name + ' · Copy ' + String.fromCharCode(65 + body.copy) + ' · ' + selected.condition : item.name;
+  const title = selected ? listing.name + ' · Copy ' + String.fromCharCode(65 + body.copy) + ' · ' + selected.condition : listing.name;
   return {item, cents, title:dispatch ? title + ' · Pre-order · Expected dispatch ' + dispatch : title};
 }
 function checkoutLines(body) {

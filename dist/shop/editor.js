@@ -95,7 +95,7 @@
   async function loadEditor() {
     const files = ['set-directory.js','taxonomy.js','photo-studio.js','scan-reader.js','capture-desk.js','inline-editor.js'];
     const updated=new Set(['taxonomy.js','photo-studio.js','scan-reader.js','capture-desk.js','inline-editor.js']);
-    await Promise.all(files.map(file=>loadShopScript(updated.has(file)?file+'?v=6':file)));
+    await Promise.all(files.map(file=>loadShopScript(updated.has(file)?file+'?v=7':file)));
     desk ||= window.LemrixCapture(form);
     inline ||= window.LemrixInlineEditor({read,write,toggleRemoval,busy:()=>busy});
   }
@@ -235,8 +235,48 @@
     // The detail and catalogue share this object. Use the staged value in both
     // without re-rendering the page, moving the caret, or closing an accordion.
     if(item!==draft.row)changeValue(item,path,value);
+    if(['card.grade','card.grader'].includes(path)){
+      const name=window.LemrixListingName?.(draft.row)||draft.row.name;
+      if(name!==draft.row.name){
+        draft.row.name=name;item.name=name;draft.inputs.set('name',name);
+        inline?.syncName(item,name);
+      }
+    }
+    const gradeIssue=window.LemrixListingGradeConflict?.(draft.row.name,draft.row.card)||'';
+    if(gradeIssue)draft.errors.set('gradeConflict',gradeIssue);else draft.errors.delete('gradeConflict');
+    inline?.syncGradeReview(item);
     updateBar();
   }
+  const gradeReview=document.createElement('div');
+  gradeReview.id='new-grade-review';gradeReview.className='listing-grade-review';gradeReview.hidden=true;
+  const gradeMessage=document.createElement('p');gradeMessage.setAttribute('role','status');
+  const gradeFix=document.createElement('button');gradeFix.type='button';gradeFix.className='grade-title-fix';
+  gradeFix.textContent='Use grade from details';gradeReview.append(gradeMessage,gradeFix);
+  field('name').closest('label').after(gradeReview);
+  const formCard=()=>Object.fromEntries(['grader','grade'].map(key=>[key,field(key).value]));
+  function syncFormGradeReview(){
+    const input=field('name');
+    const issue=!photoProduct ? window.LemrixListingGradeConflict?.(input.value,formCard())||'' : '';
+    input.setCustomValidity(issue);
+    if(issue)input.setAttribute('aria-invalid','true');else input.removeAttribute('aria-invalid');
+    gradeReview.hidden=!issue;gradeMessage.textContent=issue;
+  }
+  gradeFix.onclick=()=>{
+    const input=field('name');
+    input.value=window.LemrixListingName?.({name:input.value,card:formCard()})||input.value;
+    dirty=true;syncFormGradeReview();input.focus();
+  };
+  form.addEventListener('lemrix:autofill',syncFormGradeReview);
+  form.addEventListener('input',event=>{
+    if(['name','grade','grader'].includes(event.target.name))syncFormGradeReview();
+  });
+  form.addEventListener('change',event=>{
+    if(!photoProduct && ['grade','grader'].includes(event.target.name)){
+      const input=field('name');
+      input.value=window.LemrixListingName?.({name:input.value,card:formCard()})||input.value;
+      syncFormGradeReview();
+    }
+  });
   function syncPreorderFields() {
     const preorder = field('collection').value === 'pre-orders';
     el('new-dispatch').hidden = !preorder;
@@ -250,6 +290,7 @@
     form.reset();
     form.classList.add('photos-only');form.noValidate=true;
     desk.open(photoProduct,()=>{dirty=true;el('save').disabled=false;},copyIndex,face);
+    syncFormGradeReview();
     el('edit-title').textContent='Photos · '+item.name;
     el('form-status').textContent='';
     el('save').disabled=true;
@@ -268,6 +309,7 @@
     Object.assign(input,{name:'price',type:'number',min:'.01',max:'9999999.99',step:'.01',required:true});
     label.append(input);el('prices').replaceChildren(label);
     desk.open(null,()=>{dirty=true;});
+    syncFormGradeReview();
     el('save').disabled=false;el('form-status').textContent='';
     dirty=false;drawer.showModal();
   }
@@ -332,7 +374,7 @@
   el('edit-push').onclick=async()=>{
     if (!authenticated || !active || busy || !staged.size || [...staged.values()].some(d=>!d.remove && d.errors.size)) return;
     busy=true; updateBar('Saving…');
-    const enabled=[...document.querySelectorAll('.shop-input:enabled,.inventory-panel button:enabled')];
+    const enabled=[...document.querySelectorAll('.shop-input:enabled,.inventory-panel button:enabled,.section-move:enabled,.grade-title-fix:enabled')];
     enabled.forEach(input=>input.disabled=true);
     try {
       await api('items/push',post({changes:[...staged.values()].map(payload)}));

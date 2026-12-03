@@ -74,7 +74,7 @@
     const packFormat=packageLabel ? titleCase((packageLabel[1] || packageLabel[0]).toUpperCase()) :
       localBox ? 'Box' : localPack ? 'Booster Pack' : '';
     const grader=first(header+' '+back,/\b(PSA|CGC|BGS|SGC|ARK|BECKETT)\b/i)?.toUpperCase();
-    const gradeWords=/\b(?:GEM\s*(?:MT|MINT)|(?:NEAR\s+)?MINT|PRISTINE|NM-MT|NM\s+MT|EX-MT)\b/i;
+    const gradeWords=/\b(?:GEM\s*(?:MT|MINT)|(?:NEAR\s+)?MINT|PRISTINE|NM(?:[- ]MT)?|EX[- ]MT)\b/i;
     const labelGrade=gradeWords.test(header);
     const isSlab=Boolean(grader || hints.qrCertificate || (hints.redLabel && (labelGrade || /\b(?:19|20)\d{2}\b/.test(header))) ||
       (labelGrade && /(?:#\d{1,4}|\b\d{8,10}\b)/.test(header)));
@@ -83,14 +83,15 @@
     const number=collector(header,isSlab)||collector(front,isSlab);
     if(number)fields.cardNumber=number;
     if(isSlab){
-      fields.category='Slabs';fields.format='Graded card';
+      fields.category='Slabs';fields.format='Graded card';fields.productType='slab';
       if(grader)fields.grader=grader==='BECKETT'?'BGS':grader;
       else if(hints.qrCertificate || (hints.redLabel && labelGrade && /\b\d{7,10}\b/.test(header+' '+back)))fields.grader='PSA';
-      const inlineGrade=first(header,/(?:\b(?:PSA|CGC|BGS|SGC|ARK|GEM\s*MT|GEM\s*MINT|MINT|PRISTINE|NM-MT|NM\s+MT|EX-MT))\s*[:\-]?\s*(10|[1-9](?:\.5)?)(?![.\d])/i);
+      const inlineGrade=first(header,/(?:\b(?:PSA|CGC|BGS|SGC|ARK|GEM\s*MT|GEM\s*MINT|MINT|PRISTINE|NM(?:[- ]MT)?|EX(?:[- ]MT)?|VG(?:[- ]EX)?|GOOD|FR|PR))\s*[:\-]?\s*(10|[1-9](?:\.5)?)(?![.\d])/i);
       // A PSA grade often occupies the right column on the row below MINT.
-      const lineGrade=hints.redLabel && first(header,/\b(?:MINT|GEM\s*MT|NM-MT|EX-MT)[ \t]*\n[^\n#]{0,64}?[ \t]+(10|[1-9](?:\.5)?)[ \t]*(?:\n|$)/i);
-      const grade=inlineGrade || hints.grade || lineGrade;
-      if(grade && /^(?:10|[1-9](?:\.5)?)$/.test(grade))fields.grade=String(grade);
+      const lineGrade=hints.redLabel && first(header,/\b(?:MINT|GEM\s*MT|NM(?:[- ]MT)?|EX(?:[- ]MT)?|VG(?:[- ]EX)?)[ \t]*\n[^\n#]{0,64}?[ \t]+(10|[1-9](?:\.5)?)[ \t]*(?:\n|$)/i);
+      const grades=[...new Set([inlineGrade,hints.grade,lineGrade].filter(value=>value && /^(?:10|[1-9](?:\.5)?)$/.test(value)).map(String))];
+      if(grades.length===1)fields.grade=grades[0];
+      if(grades.length>1)notices.push('The grade readings disagree. Check the number on the grading label before saving.');
       const frontCert=first(header,/\b(\d{7,10})\b/), backCert=first(back,/\b(\d{7,10})\b/);
       const certs=[...new Set([hints.qrCertificate,frontCert,backCert].filter(Boolean))];
       if(certs.length===1 && fields.grader)fields.certificate=certs[0];
@@ -109,11 +110,11 @@
         }
       }
     }else if(packFormat){
-      fields.category='Packs';fields.format=packFormat;
+      fields.category='Packs';fields.format=packFormat;fields.productType=/box|tin|bundle|display|toolkit/i.test(packFormat)?'box':'pack';
     }else if(number || /\b(?:HP\s*\d{2,3}|\d{2,3}\s*HP|retreat cost|weakness)\b|にげる|弱点/i.test(front)){
-      fields.category='Singles';fields.format='Raw card';
+      fields.category='Singles';fields.format='Raw card';fields.productType='card';
     }else if(/\b(?:binder|deck sleeves|card sleeves|deck box)\b/i.test(front)) {
-      fields.category='Accessories';fields.format=titleCase(front.match(/\b(?:binder|deck sleeves|card sleeves|deck box)\b/i)[0].toUpperCase());
+      fields.category='Accessories';fields.format=titleCase(front.match(/\b(?:binder|deck sleeves|card sleeves|deck box)\b/i)[0].toUpperCase());fields.productType='accessory';
     }
     const set=findSet(header+'\n'+front,lang);
     if(set) { fields.set=set.name;fields.series=set.series; }
@@ -185,13 +186,14 @@
     }));
     return scripts.get(file);
   }
-  let engine,engineTask,generation=0,idleTimer,activeAbort;
+  let engine,engineTask,generation=0,idleTimer,activeAbort,reportProgress;
   async function worker() {
     if(!engineTask){
       const token=generation;
       engineTask=(async()=>{
         await loadScript('tesseract.min.js');
         if(token!==generation)throw Error('Capture changed.');
+        reportProgress?.('Loading photo recognition for the first scan…');
         const w=await Tesseract.createWorker('eng+jpn',1,{
           workerPath:new URL('worker.min.js',assets).href,workerBlobURL:false,
           corePath:new URL('tesseract-core-lstm.js',assets).href,langPath:assets.href,
@@ -253,11 +255,13 @@
     const pixels=head.getContext('2d').getImageData(0,0,head.width,head.height);
     return certificateFromQR(window.jsQR(pixels.data,pixels.width,pixels.height,{inversionAttempts:'dontInvert'})?.data);
   }
-  async function scan(front,back,token){
+  async function scan(front,back,token,onProgress){
     const label=redLabel(front);
     const ensureCurrent=()=>{if(token!==generation)throw Error('Capture changed.');};
     const qrTask=detectQR(back).catch(()=>undefined);
     const w=await worker();
+    ensureCurrent();
+    onProgress('Reading the front photo…');
     let header='',body='',rear='',grade;
     async function readPatch(canvas,psm='11',onlyDigits=false){
       ensureCurrent();
@@ -277,30 +281,33 @@
       const lower=await readPatch(patch(front,0,.78,1,.22,1180),'11');
       body+='\n'+lower;
     }
-    if(back)rear=await readPatch(patch(back,0,0,1,.24,1100),'11');
+    if(back){onProgress('Checking the back photo…');rear=await readPatch(patch(back,0,0,1,.24,1100),'11');}
     const qrCertificate=await qrTask;
     const result=parseText(header+'\n'+body,rear,{header,grade,redLabel:Boolean(label),qrCertificate});
+    onProgress('Matching the card and set…');
     try { await matchPrinting(result); } catch {}
     ensureCurrent();
     if(!Object.keys(result.fields).length)result.warning='No clear label was found. Retake the photo or enter its details.';
     return result;
   }
-  async function read(front,back) {
+  async function read(front,back,options={}) {
     if(!front?.width || !front.height)return {fields:{},text:'',warning:'Capture the front first.'};
     if(activeAbort)cancel();
     clearTimeout(idleTimer);
     const token=generation;
+    const onProgress=message=>{if(token===generation && typeof options.onProgress==='function')options.onProgress(message);};
+    reportProgress=onProgress;
     let timeout;
     const interrupted=new Promise((_,reject)=>{activeAbort=()=>reject(Error('Capture changed.'));});
     const limit=new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Scanning took too long.')),55000);});
-    try { return await Promise.race([scan(front,back,token),limit,interrupted]); }
+    try { return await Promise.race([scan(front,back,token,onProgress),limit,interrupted]); }
     catch(error) {
       if(token!==generation)return {fields:{},text:'',cancelled:true};
       release();
       return {fields:{},text:'',warning:'Photo recognition is unavailable for this capture. Retake it or enter the details.'};
     } finally {
       clearTimeout(timeout);
-      if(token===generation){activeAbort=null;idleTimer=setTimeout(release,120000);}
+      if(token===generation){activeAbort=null;reportProgress=null;idleTimer=setTimeout(release,120000);}
       else if(!engineTask)activeAbort=null;
     }
   }

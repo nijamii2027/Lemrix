@@ -1,5 +1,6 @@
 const byId = id => document.getElementById(id);
 const gallery = byId('gallery');
+const galleryLayout = window.LemrixShowroomLayout.attach(gallery);
 const searchDialog = byId('search-dialog');
 const cart = window.LemrixCart;
 let mode = 'showroom';
@@ -162,6 +163,7 @@ function selectProduct(item, list = filteredProducts()) {
   byId('position').textContent = String(activeIndex + 1).padStart(2, '0') + ' / ' + String(list.length).padStart(2, '0');
   for (const id of ['prev', 'next']) byId(id).disabled = list.length < 2;
   window.shopEditor?.renderShowroom?.(item);
+  galleryLayout.refresh();
 }
 
 function step(direction) {
@@ -390,7 +392,7 @@ function renderCheckout(item, selected) {
   const note = byId('checkout-note');
   note.hidden = false;
   note.textContent = reason || (item.checkoutMode === 'test' ? 'Square test checkout · No charge' :
-    item.collection === 'pre-orders' ? 'Pay now · Expected dispatch ' + cart.dispatchLabel(item) : 'Square checkout · Ships within Australia · Use Lem Points in your cart');
+    item.collection === 'pre-orders' ? 'Pay now · Expected dispatch ' + cart.dispatchLabel(item) : 'Secure checkout · Ships within Australia');
 }
 async function checkoutPost(path, body) {
   const response = await fetch('/api/checkout' + path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
@@ -586,7 +588,7 @@ function renderDetail(item) {
   byId('back-link').title = 'Back to collection';
   byId('detail-return').setAttribute('href', back);
   byId('detail-name').textContent = item.name;
-  byId('detail-family').textContent = item.category + ' / AUD';
+  byId('detail-family').textContent = item.category;
   byId('detail-format').textContent = itemFormat(item);
   const stock = stockLabel(item);
   const defaultAvailability = item.collection === 'pre-orders'
@@ -603,7 +605,7 @@ function renderDetail(item) {
   notes.closest('details').hidden = !window.shopEditor?.active && !notes.textContent.trim();
   window.LemrixCollection.inspect(item,copySelection.get(item.id) ?? 0);
   if(byId('detail').dataset.item!==item.id){
-    byId('detail').querySelectorAll('details:not([hidden])').forEach((node, index) => { node.open = index === 0; });
+    byId('detail').querySelectorAll('details:not([hidden])').forEach(node => { node.open = window.shopEditor?.active || false; });
     byId('detail').dataset.item=item.id;
   }
   updateCartState();

@@ -163,3 +163,12 @@ html[data-motion="reduced"] .catalogue-add :is(.catalogue-add-mark,.catalogue-ad
 .shop-editing .browse-edit-fields select{cursor:pointer}
 #photo-quality{font-size:.85rem;font-weight:700;color:var(--navy);margin:.5rem 0}
 #crop-proof{display:block;width:100%;height:auto;max-height:45vh;object-fit:contain;background:#f0f1f3}
+
+.shop-section-control{display:grid;gap:5px;text-align:left;min-width:0}
+.browse-edit-fields>.shop-section-control,.browse-edit-fields>.listing-grade-review{grid-column:1/-1}
+.shop-section-help{font:500 .74rem/1.45 DM,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#596276}
+.shop-section-control .section-move{justify-self:start;min-height:36px;padding:5px 10px;background:#edf1f9;border:1px solid #c9d2e3;border-radius:7px;color:var(--navy);font:700 .76rem/1.4 DM,system-ui,sans-serif;text-decoration:none}
+.listing-grade-review{display:grid;gap:7px;padding:10px 12px;border:1px solid #e3d5b9;border-radius:8px;background:#fffbf2;color:#604b24;text-transform:none;letter-spacing:0;text-align:left;font:500 .78rem/1.5 DM,system-ui,sans-serif}
+.listing-grade-review[hidden]{display:none}
+.listing-grade-review p{margin:0;font:inherit;color:inherit}
+.listing-grade-review .grade-title-fix{justify-self:start;min-height:34px;padding:4px 0;border:0;background:transparent;color:var(--navy);font:700 .78rem/1.4 DM,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px}

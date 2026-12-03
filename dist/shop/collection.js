@@ -176,6 +176,7 @@ window.LemrixCollection=(()=>{
       nodes.push(dt,dd);
     }
     dl.replaceChildren(...nodes);dl.hidden=!nodes.length;
+    id('card-facts-heading').hidden=!nodes.length;
   }
   for(const b of faces.children)b.onclick=()=>{
     side=b.dataset.side;paintFace();document.dispatchEvent(new CustomEvent('lemrix-photo-face',{detail:side}));

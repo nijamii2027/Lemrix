@@ -104,3 +104,24 @@
 #cart-points-discount{color:#245840}
 @media(prefers-reduced-motion:reduce){#rewards-dialog[open] .reward-mascot svg,#rewards-dialog[open] .reward-mascot svg *{animation:none!important}}
 html[data-motion="reduced"] #rewards-dialog[open] .reward-mascot svg,html[data-motion="reduced"] #rewards-dialog[open] .reward-mascot svg *{animation:none!important}
+
+#detail #card-facts{grid-template-columns:minmax(5.5rem,auto) minmax(0,1fr);gap:11px 20px;font-size:.85rem;line-height:1.45;margin:0 0 22px;padding:0;border:0}
+#detail #card-facts dt{color:var(--muted)}
+#detail #card-facts dd{font-weight:600}
+#detail #card-facts a{color:var(--navy);text-decoration-color:#b8bfd1;text-underline-offset:3px}
+#detail #photo-faces{gap:0;padding:3px;background:#f2f3f5;border:1px solid #e2e4e8;border-radius:999px;margin-top:3px}
+#detail #photo-faces button{min-width:74px;min-height:39px;padding:7px 15px;border:0;background:transparent;font-size:.8rem}
+#detail #photo-faces button[aria-pressed=true]{background:white;color:var(--navy);box-shadow:0 1px 5px #1b203512}
+#capture-intro{font-size:.8rem;line-height:1.5;color:#4c566d;margin:0 0 14px}
+#edit-drawer .desk-classification{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:5px}
+#edit-drawer .desk-classification label{font-size:.76rem}
+#new-section-help{display:block;margin-bottom:14px;line-height:1.4}
+#capture-desk{background:#f5f6fa;border-color:#dfe3eb;padding:16px}
+#capture-desk .desk-heading{margin-bottom:8px}
+#edit-drawer .desk-sides{margin-block:14px 10px}
+#edit-drawer .desk-actions{gap:7px}
+#edit-drawer #camera-start{background:var(--navy);border-color:var(--navy);color:white}
+#edit-drawer :is(#camera-start,#desk-upload){flex:1 1 9rem;min-height:44px;border-radius:10px;line-height:1.4}
+#edit-drawer #read-label{min-height:40px;line-height:1.4}
+#editor.photos-only .desk-classification,#editor.photos-only #new-section-help{display:none}
+@media(max-width:360px){#edit-drawer .desk-classification{grid-template-columns:minmax(0,1fr)}}
