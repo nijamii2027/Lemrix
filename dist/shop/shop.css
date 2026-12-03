@@ -551,3 +551,132 @@ html[data-motion="reduced"] #photo-zoom[open],html[data-motion="reduced"] #photo
   #detail .detail-actions{width:100%}
   #detail .detail-body{margin-top:24px;padding-top:20px}
 }
+
+
+/* Showroom composition: artwork, caption and controls share one responsive
+   rhythm. Keep the existing photo-proportional carousel distance algorithm.
+   Staff editing has separate sizing so inputs are never clipped. */
+body:not(.shop-editing) #showroom{
+  --stage-title:clamp(1.55rem,min(3vw,5svh),2.65rem);
+  --stage-space:clamp(5px,1.05svh,12px);
+  --stage-price:clamp(1.4rem,min(2.4vw,4.5svh),2rem);
+  min-height:calc(100svh - var(--header));
+  align-self:start;
+  justify-content:center;
+  padding-block:clamp(4px,1svh,12px) clamp(10px,1.7svh,20px);
+}
+body:not(.shop-editing) #showroom .gallery{
+  height:clamp(148px,calc(100svh - var(--header) - 220px),590px);
+  min-height:0;
+  flex:none;
+}
+body:not(.shop-editing) #showroom .gallery .slot{
+  height:calc(100% - 14px);
+}
+body:not(.shop-editing) #showroom .caption{
+  width:min(100%,43rem);
+  padding:var(--stage-space) clamp(12px,3vw,28px) 0;
+}
+body:not(.shop-editing) #showroom .caption h1{
+  font-family:'Barlow Display',DM,sans-serif;
+  font-size:var(--stage-title);
+  font-weight:800;
+  line-height:1.04;
+  letter-spacing:-.012em;
+  text-wrap:balance;
+  min-height:0;
+  max-height:none;
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  overflow:hidden;
+}
+body:not(.shop-editing) #showroom .caption h1.long-title{
+  font-size:calc(var(--stage-title)*.88);
+}
+body:not(.shop-editing) #showroom .featured-meta{
+  display:grid;
+  gap:clamp(4px,.65svh,7px);
+  margin:clamp(8px,1.25svh,13px) 0 0;
+}
+body:not(.shop-editing) #showroom #featured-format{
+  font-size:clamp(.78rem,min(1.15vw,2.5svh),.94rem);
+  font-weight:500;
+  line-height:1.4;
+}
+body:not(.shop-editing) #showroom #featured-price{
+  font:700 var(--stage-price)/1.13 DM,Arial,sans-serif;
+  letter-spacing:-.035em;
+  font-variant-numeric:tabular-nums;
+}
+body:not(.shop-editing) #showroom .caption .action{
+  margin-top:clamp(10px,1.65svh,17px);
+  min-height:44px;
+  padding:10px 23px;
+  font-size:.85rem;
+  gap:12px;
+}
+body:not(.shop-editing) #showroom .pager{
+  flex:none;
+  margin:clamp(12px,2svh,22px) 0 0;
+  padding:0;
+  gap:14px;
+}
+body:not(.shop-editing) #showroom .pager .circle-button{width:36px;height:36px}
+body:not(.shop-editing) #showroom #position{font-size:.72rem;letter-spacing:.08em}
+@media(min-width:641px){
+  body:not(.shop-editing) #browse:has(#showroom:not([hidden])){
+    --category-size:clamp(20px,min(2.35vw,5.4svh),42px);
+  }
+  body:not(.shop-editing) #browse:has(#showroom:not([hidden]))>.rail{
+    padding-block:clamp(12px,3.8svh,42px) 16px;
+  }
+  body:not(.shop-editing) #browse:has(#showroom:not([hidden])) .rail nav{
+    margin-top:clamp(8px,1.6svh,15px);gap:clamp(2px,.4svh,5px);
+  }
+  body:not(.shop-editing) #browse:has(#showroom:not([hidden])) .collection-links{
+    margin-top:clamp(8px,1.7svh,20px);gap:clamp(2px,.4svh,5px);
+  }
+}
+@media(min-width:641px) and (max-height:650px){
+  body:not(.shop-editing) #showroom{
+    --stage-title:clamp(1.35rem,min(3vw,5.4svh),2rem);
+    --stage-price:clamp(1.25rem,min(2.5vw,4.8svh),1.65rem);
+    --stage-space:5px;
+    padding-block:4px 10px;
+  }
+  body:not(.shop-editing) #showroom .gallery{
+    height:clamp(138px,calc(100svh - var(--header) - 183px),425px);
+  }
+  body:not(.shop-editing) #showroom .caption .action{min-height:38px;padding:7px 20px;margin-top:9px;font-size:.8rem}
+  body:not(.shop-editing) #showroom .pager{margin-top:10px;gap:12px}
+  body:not(.shop-editing) #showroom .pager .circle-button{width:32px;height:32px}
+}
+@media(max-width:640px){
+  body:not(.shop-editing) #showroom{
+    --stage-title:clamp(1.4rem,6.6vw,2rem);
+    --stage-price:clamp(1.45rem,5.5vw,1.8rem);
+    --stage-space:7px;
+    min-height:0;
+    padding-block:8px 20px;
+  }
+  body:not(.shop-editing) #showroom .gallery{
+    height:clamp(185px,39svh,405px);
+  }
+  body:not(.shop-editing) #showroom .gallery .slot{height:calc(100% - 12px)}
+  body:not(.shop-editing) #showroom .caption{padding-inline:17px}
+  body:not(.shop-editing) #showroom #featured-format{font-size:.84rem}
+  body:not(.shop-editing) #showroom .caption .action{min-height:44px}
+  body:not(.shop-editing) #showroom .pager .circle-button{width:40px;height:40px}
+  body:not(.shop-editing) #browse:has(#showroom:not([hidden])){
+    --category-size:clamp(17px,4.75vw,22px);
+  }
+  body:not(.shop-editing) #browse:has(#showroom:not([hidden]))>.rail{padding-top:16px}
+  body:not(.shop-editing) #browse:has(#showroom:not([hidden])) .rail nav,
+  body:not(.shop-editing) #browse:has(#showroom:not([hidden])) .collection-links{
+    column-gap:10px;row-gap:2px;
+  }
+}
+@media(max-width:640px) and (max-height:600px){
+  body:not(.shop-editing) #showroom .gallery{height:clamp(165px,36svh,225px)}
+}
