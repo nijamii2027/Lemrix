@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f8f6">
+  <meta name="description" content="Shop trading cards, packs and accessories from Lemrix TCG. Browse the showroom or catalogue and see prices in Australian dollars.">
+  <title>The shop · Lemrix TCG</title>
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
+  <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96">
+  <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+  <link rel="preload" href="../assets/dm-sans-700.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="../motion.js"></script>
+  <link rel="stylesheet" href="shop.css?v=11">
+  <link rel="stylesheet" href="offers.css">
+  <link rel="stylesheet" href="../store-transition.css">
+  <script src="../store-transition.js"></script>
+  <script>window.products = [];</script>
+  <script defer src="catalogue.js" onerror="window.catalogueLoadFailed = true"></script>
+  <script defer src="listing-name.js?v=1"></script>
+  <script defer src="offers.js"></script>
+  <script defer src="photo-display.js?v=6"></script>
+  <script defer src="collection.js?v=7"></script>
+  <script defer src="rewards.js?v=2"></script>
+  <script defer src="logo-peek.js"></script>
+  <script defer src="cart.js?v=2"></script>
+  <script defer src="showroom-layout.js?v=1"></script>
+  <script defer src="shop.js?v=9"></script>
+  <script defer src="editor.js?v=7"></script>
+  <link rel="stylesheet" href="editor.css?v=6">
+  <link rel="stylesheet" href="collectors.css?v=4">
+  <link rel="stylesheet" href="logo-peek.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to collection</a>
+  <header class="mast">
+    <nav class="shop-shortcuts" aria-label="Shop shortcuts">
+      <a class="back-link" id="back-link" href="../" aria-label="Back to Lemrix home" title="Back to Lemrix home"><i class="mark arrow left" aria-hidden="true"></i></a>
+      <button type="button" id="nav-rewards" aria-haspopup="dialog">Lem Points</button>
+    </nav>
+    <nav class="wordmark-row" aria-label="Site navigation">
+      <a class="side-link" href="../#stream">Streams</a>
+      <a class="wordmark" href="./" aria-label="Lemrix TCG shop"><img data-store-emblem src="../assets/lemrix-wordmark.webp" alt="" fetchpriority="high"></a>
+      <span class="more-scenes">
+        <a class="side-link" href="../#about">Meet Aaron</a>
+        <a class="side-link" href="../#after-hours" aria-label="After hours — Cook’d × Lemrix">After hours</a>
+      </span>
+    </nav>
+    <div class="utilities">
+      <button class="icon-button" type="button" id="search-opener" aria-label="Search the collection"><i class="mark search"></i></button>
+      <a class="cart-button" href="#cart" id="cart-opener" aria-label="Open cart"><i class="bag-icon" aria-hidden="true"></i><span class="cart-word">Cart</span><span id="cart-count" aria-hidden="true">0</span></a>
+      <button type="button" id="account-opener" class="account-opener" aria-label="Shop account"><span class="account-glyph" aria-hidden="true"></span><span id="account-nav-label">Sign in</span></button>
+    </div>
+  </header>
+  <section class="checkout-recovery" id="checkout-recovery" hidden aria-label="Your Square checkout">
+    <p id="recovery-message" role="status"></p>
+    <div class="recovery-actions">
+      <a class="action" id="recovery-track" href="#track" hidden>Track your order</a>
+      <button type="button" class="action" id="recovery-resume" hidden>Resume checkout</button>
+      <button type="button" class="quiet-link" id="recovery-check" hidden>Check status</button>
+      <button type="button" class="quiet-link" id="recovery-cancel" hidden>Cancel checkout</button>
+    </div>
+  </section>
+  <main id="main" tabindex="-1">
+    <section id="browse" aria-label="Shop collection">
+      <aside class="rail" aria-label="Collection filters">
+        <span class="rail-label" id="shop-mode">Lemrix shop · AUD</span>
+        <nav id="categories" aria-label="Categories">
+          <button type="button" data-category="All items" aria-pressed="true">All items</button>
+          <button type="button" data-category="recently-added" aria-pressed="false">Recently added</button>
+          <button type="button" data-category="Singles" aria-pressed="false">Singles</button>
+          <button type="button" data-category="Slabs" aria-pressed="false">Slabs</button>
+          <button type="button" data-category="Packs" aria-pressed="false">Packs</button>
+          <button type="button" data-category="Accessories" aria-pressed="false">Accessories</button>
+        </nav>
+        <div class="collection-links" aria-label="Featured collections" role="group">
+          <button type="button" id="sets-open" aria-haspopup="dialog">Browse sets</button>
+          <a href="#collection/pre-orders" data-collection="pre-orders">Pre-orders</a>
+          <button type="button" id="rewards-open" aria-haspopup="dialog">Rewards<small class="points-rate">Earn points. Get money off.</small></button>
+        </div>
+      </aside>
+      <div class="view-switch" role="group" aria-label="Collection view">
+        <button id="show-grid" class="view-button" type="button" title="Catalogue view" aria-label="Catalogue view" aria-pressed="false"><i class="grid-mark" aria-hidden="true"></i></button>
+        <button id="show-stage" class="view-button" type="button" title="Showroom view" aria-label="Showroom view" aria-pressed="true"><i class="showroom-mark" aria-hidden="true"></i></button>
+      </div>
+      <div id="showroom">
+        <div class="gallery" id="gallery" role="group" aria-label="Product carousel. Scroll, swipe, or use the arrow keys to browse." tabindex="0"></div>
+        <div class="caption">
+          <h1 id="featured-title">Loading collection…</h1>
+          <p class="featured-meta"><span id="featured-format"></span><strong id="featured-price"></strong></p>
+          <a id="featured-detail" class="action" href="#catalogue">View item <i class="mark arrow" aria-hidden="true"></i></a>
+        </div>
+        <div class="pager" role="group" aria-label="Browse featured items">
+          <button id="prev" class="circle-button" type="button" aria-label="Previous item"><i class="mark arrow left" aria-hidden="true"></i></button>
+          <span id="position" aria-live="polite" aria-atomic="true"></span>
+          <button id="next" class="circle-button" type="button" aria-label="Next item"><i class="mark arrow" aria-hidden="true"></i></button>
+        </div>
+      </div>
+      <div id="catalogue" hidden>
+        <div class="listing-head"><h1 id="listing-title">All items</h1><span id="result-count"></span></div>
+        <p class="collection-intro" id="collection-intro" hidden></p>
+        <form id="catalogue-tools" class="catalogue-tools" aria-label="Filter and sort listings">
+          <label>Product<select name="type"><option value="">All types</option><option value="card">Raw singles</option><option value="slab">Graded cards</option><option value="box">Sealed boxes</option><option value="pack">Packs</option><option value="accessory">Accessories</option></select></label>
+          <label>Language<select name="language"><option value="">Any language</option><option>English</option><option>Japanese</option><option>Korean</option><option>Chinese</option><option>Other</option></select></label>
+          <label>Sort<select name="sort"><option value="">Featured</option><option value="low">Price, low to high</option><option value="high">Price, high to low</option><option value="new">Newest first</option><option value="name">Name, A–Z</option></select></label>
+          <label class="stock-choice"><input type="checkbox" name="stock">In stock</label>
+        </form><div id="applied-set" hidden><span></span> <button type="button" aria-label="Clear selected set">×</button></div>
+        <div id="tiles" class="tiles"></div>
+        <div id="empty" class="empty" hidden><p></p><button type="button" class="quiet-link" id="reset-filter">Browse all items</button></div>
+      </div>
+    </section>
+    <section id="cart" aria-labelledby="cart-title" hidden>
+      <a class="quiet-link" href="#catalogue" id="cart-continue">Continue shopping</a>
+      <h1 id="cart-title" tabindex="-1">Your cart</h1>
+      <p id="cart-empty">Your cart is empty.</p>
+      <div class="cart-body">
+        <ul id="cart-lines"></ul>
+        <aside id="cart-summary" hidden aria-label="Order summary">
+          <p><span id="cart-subtotal-label">Subtotal</span><strong id="cart-total"></strong></p>
+          <small id="cart-note"></small>
+          <div class="cart-lem-points"><button class="quiet-link" type="button" id="cart-rewards" aria-haspopup="dialog">Lem Points · 50 points = $1 off</button>
+            <small id="cart-points-status" role="status">Sign in to use your Lem Points.</small>
+            <div id="cart-points-controls" hidden><label for="cart-points-input">Points to use (multiples of 50)</label><div class="points-input-row"><input id="cart-points-input" type="number" inputmode="numeric" min="0" step="50" value="0"><button type="button" class="quiet-link" id="cart-points-max">Use max</button></div></div>
+            <p id="cart-points-discount" hidden><span>Lem Points discount</span><strong id="cart-points-value"></strong></p>
+            <p id="cart-points-total" hidden><span>After rewards</span><strong id="cart-points-net"></strong></p>
+          </div><button class="action" type="button" id="cart-checkout">Checkout</button>
+        </aside>
+      </div>
+      <p id="cart-status" role="status"></p>
+      <a class="quiet-link" id="cart-track" href="#track">Track an order</a>
+    </section>
+    <section id="tracking-page" aria-labelledby="tracking-heading" hidden>
+      <a class="quiet-link" href="#catalogue">Continue shopping</a>
+      <h1 id="tracking-heading" tabindex="-1">Track your order</h1>
+      <form id="tracking-lookup">
+        <label for="tracking-reference">Order reference or tracking link</label>
+        <input id="tracking-reference" required autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="tracking-help">
+        <small id="tracking-help">Use the Lemrix link from your payment confirmation.</small>
+        <button class="action">Find order</button>
+      </form>
+      <p id="tracking-status" role="status" aria-live="polite"></p>
+      <ul id="tracking-shipments" hidden></ul>
+      <div id="tracking-actions" hidden>
+        <button type="button" id="tracking-refresh" class="quiet-link">Refresh status</button>
+        <button type="button" id="tracking-copy" class="quiet-link">Copy order link</button>
+      </div>
+      <input id="tracking-manual-copy" aria-label="Order tracking link to copy" readonly hidden>
+      <span id="tracking-copy-status" role="status"></span>
+    </section>
+    <article id="detail" hidden>
+      <div class="detail-mast">
+        <div class="detail-object"><button class="closeup" type="button" id="closeup" aria-pressed="false" aria-haspopup="dialog" aria-label="Zoom product photo"><img id="detail-art" alt="" decoding="async"><i class="zoom-mark" aria-hidden="true"></i></button><button id="edit-hero-photo" type="button" class="edit-photo-hit" aria-label="Edit product photos" hidden><span>Edit photos</span></button></div>
+        <div id="photo-faces" hidden role="group" aria-label="Product photos"><button type="button" data-side="front" aria-pressed="true">Front</button><button type="button" data-side="back" aria-pressed="false">Back</button></div>
+        <p class="photo-hint">Open the photo to zoom</p>
+      </div>
+      <div class="detail-wrap">
+        <div class="detail-heading">
+          <div><p class="detail-family" id="detail-family"></p><h1 id="detail-name"></h1><p class="detail-format" id="detail-format"></p></div>
+          <div class="detail-buy"><p id="detail-price" aria-live="polite"></p>
+          <div class="detail-actions"><button type="button" class="action" id="checkout-button" hidden>Buy now</button>
+          <button type="button" id="add-to-cart" class="action cart-action"><i class="bag-icon" aria-hidden="true"></i><span id="cart-label">Add to cart</span></button>
+          <button type="button" class="action" id="offer-opener" hidden>Make an offer</button></div><small id="checkout-note" hidden></small><p id="checkout-status" role="status" hidden></p></div>
+        </div>
+        <div class="detail-body">
+          <div class="detail-notes">
+            <p id="detail-description"></p>
+            <h2 class="detail-section-title" id="card-facts-heading" hidden>Card details</h2>
+            <dl id="card-facts" hidden></dl>
+            <section class="condition-panel" id="condition-panel" hidden aria-labelledby="condition-heading">
+              <h2 id="condition-heading">Inspect a copy</h2>
+              <fieldset class="copies"><legend>Available copies</legend><div id="copy-options"></div></fieldset>
+              <div class="copy-condition" aria-live="polite"><strong id="copy-heading"></strong><p id="wear-note"></p><p id="back-wear-note" hidden></p></div>
+              <button type="button" class="copy-offer-link" id="copy-offer">Make an offer on this copy</button>
+            </section>
+            <details open><summary>Design notes</summary><p id="detail-notes"></p></details>
+            <details><summary>Availability &amp; shipping</summary><p id="availability"></p></details>
+          </div>
+        </div>
+        <a id="detail-return" class="quiet-link" href="#catalogue"><i class="mark arrow left" aria-hidden="true"></i> Back to collection</a>
+      </div>
+    </article>
+    <noscript><section class="no-script"><h1>The Lemrix shop</h1><p>Enable JavaScript to browse the shop and check out.</p><a href="../">Back to Lemrix</a></section></noscript>
+  </main>
+  <dialog id="sets-dialog" class="collector-dialog" aria-labelledby="sets-heading">
+    <header><h2 id="sets-heading">Browse sets</h2><button type="button" class="deal-close" data-close aria-label="Close set browser">×</button></header>
+    <label class="set-query"><span>Find a set</span><input type="search" id="set-query" placeholder="Search set names or codes" autocomplete="off"></label>
+    <div class="set-browser"><nav id="set-eras" aria-label="Pokémon eras"></nav><div class="set-results"><h3 id="era-heading"></h3><div id="set-options"></div></div></div>
+  </dialog>
+  <dialog id="rewards-dialog" class="collector-dialog" aria-labelledby="rewards-heading">
+    <header><h2 id="rewards-heading">Lem Points</h2><button type="button" class="deal-close" data-close aria-label="Close Lem Points">×</button></header>
+    <p class="earn-rate">Collect points. Get money off.</p>
+    <ul class="lem-points-rules">
+      <li><strong>$1 spent = 1 Lem Point.</strong></li>
+      <li><strong>50 Lem Points = $1 off.</strong></li>
+      <li>Your points are yours forever. No expiry.</li>
+      <li>Keep an eye out for double-point weekends.</li>
+      <li>Can't stack with negotiated offers.</li>
+      <li>Account holders only.</li>
+    </ul>
+    <p id="reward-promo" hidden>Double Lem Points this weekend!</p>
+    <div class="reward-account">
+      <p id="reward-balance" aria-live="polite"></p>
+      <p id="reward-rule"></p>
+      <button type="button" class="action" id="reward-signin" hidden>Sign in or create an account</button>
+      <button type="button" class="action" id="reward-use" hidden>Use points in your cart</button>
+      <p role="status" id="reward-notice"></p>
+      <button type="button" class="quiet-link" id="reward-retry" hidden>Try again</button>
+    </div>
+    <div class="reward-footer">
+      <p class="reward-terms">Earn on the merchandise you pay for, excluding shipping. Leave at least $1 payable when redeeming. Refunds adjust your points.</p>
+      <div class="reward-mascot" aria-hidden="true">
+        <svg class="reward-peek" viewBox="0 0 340 220" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true">
+          <!-- Same silhouette, eyes and ink as the shop wordmark peek; the limbs and eyes move independently. -->
+          <defs>
+            <linearGradient id="reward-lem-blue" x1="0" y1="0" x2=".8" y2="1">
+              <stop offset="0" stop-color="#b3d7f9"/><stop offset=".55" stop-color="#aacff7"/><stop offset="1" stop-color="#9fc4ec"/>
+            </linearGradient>
+            <clipPath id="reward-eye-a"><path d="M-27.5 0C-13-11 11-10 27.5 0C15.7 9-14.3 11-27.5 0Z"/></clipPath>
+            <clipPath id="reward-eye-b"><path d="M-20 0C-9.6-11 8-10 20 0C11.4 9-10.4 11-20 0Z"/></clipPath>
+          </defs>
+          <g transform="translate(340 0) scale(-1 1)" fill="#aacff7" stroke="#102940" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+            <!-- One planted arm, one small wave. The feet remain below the edge. -->
+            <g transform="translate(-115 0)">
+              <path d="M218 196C195 208 184 224 183 247L174 281H351L341 242C337 225 325 205 307 197Z" fill="url(#reward-lem-blue)"/>
+            </g>
+            <g class="reward-paw-wave">
+              <g transform="translate(-115 0)">
+                <path d="M322 238C343 222 365 213 382 199L396 182C394 174 398 166 404 167C409 157 418 157 423 164C429 159 438 163 438 171C445 172 448 181 443 187L433 200C428 205 423 205 417 203C408 222 397 237 381 250L348 273Z"/>
+                <path d="M411 170L416 181M427 171L429 180" fill="none" stroke-width="4.5"/>
+              </g>
+            </g>
+            <g class="reward-head-tilt">
+              <g transform="translate(-115 0)">
+                <path d="M217 208C183 190 156 171 157 128C159 67 221 10 291 10C349 7 406 52 414 111C424 169 374 221 312 235Q329 251 334 280H189Q198 230 217 208Z" fill="url(#reward-lem-blue)"/>
+                <g transform="translate(267 114) rotate(-21.2)">
+                  <g class="reward-eye-open">
+                    <path d="M-27.5 0C-13-11 11-10 27.5 0C15.7 9-14.3 11-27.5 0Z" fill="#eff6fa" stroke="none"/>
+                    <g clip-path="url(#reward-eye-a)" stroke="none" fill="#102940"><rect class="reward-pupil" x="-5" y="-11" width="12" height="23"/></g>
+                    <path d="M-27.5 0C-13-11 11-10 27.5 0C15.7 9-14.3 11-27.5 0Z" fill="none" stroke-width="6"/>
+                  </g>
+                  <path class="reward-eye-closed" d="M-27.5 1Q0 7 27.5-1" fill="none" stroke-width="5"/>
+                </g>
+                <g transform="translate(369 84) rotate(-22.3)">
+                  <g class="reward-eye-open">
+                    <path d="M-20 0C-9.6-11 8-10 20 0C11.4 9-10.4 11-20 0Z" fill="#eff6fa" stroke="none"/>
+                    <g clip-path="url(#reward-eye-b)" stroke="none" fill="#102940"><rect class="reward-pupil" x="-5" y="-11" width="12" height="23"/></g>
+                    <path d="M-20 0C-9.6-11 8-10 20 0C11.4 9-10.4 11-20 0Z" fill="none" stroke-width="6"/>
+                  </g>
+                  <path class="reward-eye-closed" d="M-20 1Q0 7 20-1" fill="none" stroke-width="5"/>
+                </g>
+                <g fill="#102940" stroke="none"><circle cx="325" cy="118" r="2.8"/><circle cx="343" cy="112" r="2.8"/></g>
+                <path d="M284 149C320 159 371 137 385 116" fill="none" stroke-width="6.8"/>
+              </g>
+            </g>
+            <g transform="translate(-115 0)">
+              <path d="M195 225C185 217 173 220 170 230C158 230 154 240 161 247C154 256 162 265 173 263C179 272 191 268 196 260C206 262 211 250 205 243Z"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="search-dialog" aria-labelledby="search-title">
+    <form method="dialog" class="search-top"><h2 id="search-title">Search the collection</h2><button value="close" class="icon-button close-search" aria-label="Close search">×</button></form>
+    <label class="search-field"><i class="mark search" aria-hidden="true"></i><input id="search-field" type="search" placeholder="Search packs, cards, accessories…" autocomplete="off" aria-label="Search by name or category"></label>
+    <p class="search-prices" id="search-prices">Prices in Australian dollars</p>
+    <div id="search-results" class="search-results"></div>
+  </dialog>
+  <dialog id="deal-dialog" aria-labelledby="deal-heading" aria-describedby="deal-intro">
+    <div class="deal-head"><h2 id="deal-heading" tabindex="-1">Make an offer</h2><button type="button" class="deal-close" id="deal-close" aria-label="Close dialog">×</button></div>
+    <p class="deal-intro" id="deal-intro"></p>
+    <section id="deal-product" hidden>
+      <img id="deal-image" alt="" width="73" height="73">
+      <div><strong id="deal-item"></strong><p id="deal-copy"></p><p id="deal-list-price"></p></div>
+    </section>
+    <form id="deal-offer-form" class="deal-form" hidden>
+      <label for="deal-amount">Your offer</label>
+      <div class="deal-currency"><span>AUD</span><input id="deal-amount" type="text" maxlength="30" inputmode="decimal" autocomplete="off" placeholder="0.00" required aria-describedby="deal-error"></div>
+      <button type="submit" class="action" id="deal-submit">Send offer</button>
+    </form>
+    <form id="deal-auth-form" class="deal-form" hidden>
+      <label for="deal-user">Username</label>
+      <input id="deal-user" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" required>
+      <label for="deal-pass">Password</label>
+      <input id="deal-pass" name="password" type="password" autocomplete="current-password" minlength="1" maxlength="128" required>
+      <button type="submit" class="action" id="deal-auth-submit">Sign in</button>
+      <div id="google-button" aria-label="Google account"></div><button id="apple-button" type="button" class="deal-apple" hidden>Sign in with Apple</button><small id="google-status" role="status"></small>
+      <button type="button" class="deal-text" id="deal-auth-swap">Don't have an account? Sign up</button>
+    </form>
+    <div id="deal-saved" class="deal-after" hidden><button type="button" class="action" id="deal-my-offers">View my offers</button><button type="button" class="deal-text" id="deal-done">Done</button></div>
+    <section id="deal-profile" hidden>
+      <button type="button" class="deal-text" id="profile-rewards" aria-haspopup="dialog">View Lem Points</button><h3>Your offers</h3><div id="deal-offers"></div>
+      <button type="button" class="deal-text" id="deal-logout">Sign out</button>
+    </section>
+    <section id="staff-profile" hidden>
+      <button class="action" id="staff-toggle">Edit shop</button>
+      <h3>Customer offers</h3><div id="staff-offers" aria-live="polite"></div>
+      <button class="deal-text" id="staff-logout">Sign out</button>
+      <button class="deal-text" id="staff-logout-all">Sign out on all devices</button>
+    </section>
+    <p id="deal-error" class="deal-error" role="alert"></p>
+  </dialog>
+  <aside id="edit-bar" hidden aria-label="Shop editing tools">
+    <span><b>Edit mode</b><small id="edit-count" role="status">Browse to a product to edit</small></span>
+    <button type="button" id="edit-push" disabled>Save changes</button>
+    <button type="button" id="edit-exit" aria-label="Exit edit mode">×</button>
+  </aside>
+  <dialog id="edit-drawer" aria-labelledby="edit-title">
+    <header><h2 id="edit-title">Add product</h2><button type="button" id="edit-close" class="deal-close" aria-label="Close editor">×</button></header>
+<form id="editor" class="edit-card"><div class="form-body">
+  <section id="capture-desk">
+    <div class="desk-heading"><h3>Photos &amp; autofill</h3></div>
+    <p id="capture-intro">Take a front photo to fill in the card details. Add the back, then review and price your listing.</p>
+    <div class="desk-classification"><label>Product type<select name="productType"><option value="card">Raw card</option><option value="slab">Graded slab</option><option value="pack">Pack</option><option value="box">Box or tin</option><option value="accessory">Accessory</option></select></label><label>Shop section<select name="category"><option>Singles</option><option>Slabs</option><option>Packs</option><option>Accessories</option></select></label></div>
+    <small id="new-section-help">Choose where this product appears in the shop.</small>
+    <label id="capture-copy-wrap" hidden>Photograph copy<select id="capture-copy"></select></label>
+    <div class="desk-sides" role="group" aria-label="Choose photo side"><button type="button" data-capture="front" aria-pressed="true"><img alt="" hidden><span>Front</span></button><button type="button" data-capture="back" aria-pressed="false"><img alt="" hidden><span>Back</span></button></div>
+    <div class="desk-actions"><button type="button" id="camera-start">Take photo &amp; autofill</button><button type="button" id="mobile-pick" hidden>Device camera</button><button type="button" id="desk-upload">Upload &amp; autofill</button><input id="desk-file" type="file" accept="image/jpeg,image/png,image/webp" hidden><input id="desk-mobile" type="file" accept="image/*" capture="environment" hidden></div>
+    <div id="live-capture" hidden><label id="camera-picker" hidden>Camera<select id="desk-camera"></select></label><video id="desk-video" playsinline muted></video><div class="desk-actions"><button type="button" id="desk-shutter">Capture front</button><button type="button" id="camera-stop">Close camera</button></div></div>
+    <div id="crop-review" hidden><p id="photo-quality" role="status"></p><div id="crop-corners" hidden></div><img id="crop-proof" alt="Product photo preview" hidden><div class="desk-actions"><label><input type="checkbox" id="desk-crop"> Crop / straighten (optional)</label><button type="button" aria-pressed="false" id="crop-preview-toggle">Preview result</button><button type="button" id="desk-rotate">Rotate 90°</button><label><input type="checkbox" id="desk-balance">Balance lighting</label></div></div>
+    <p id="capture-hint" class="sub" role="status"></p><button type="button" class="secondary" id="read-label" disabled>Autofill from photo</button>
+  </section>
+  <label>Product name<input name="name" maxlength="100" required></label><label>Description<textarea name="description" rows="3" maxlength="3000" required></textarea></label><label><span id="new-quantity-label">Stock quantity</span><input placeholder="Unset" name="quantity" type="number" inputmode="numeric" min="0" max="1000000" step="1"></label><div class="cols"><label>Format<input name="format" maxlength="100"></label><label>Collection<select name="collection"><option value="">Main collection</option><option value="recently-added">Recently added</option><option value="pre-orders">Pre-orders</option></select></label></div><label id="new-dispatch" hidden>Expected dispatch date<input type="date" name="preorderDispatch"><small>Leave blank to keep pre-orders closed.</small></label><details open class="card-fields"><summary>Collector details</summary><div class="cols">
+  <label>Set<select name="set"></select></label><label>Era / series<select name="series"></select></label>
+  <label>Card number<input name="cardNumber" maxlength="35"></label><label>Language<select name="language"><option value="">Choose language</option><option>English</option><option>Japanese</option><option>Korean</option><option>Chinese</option><option>Other</option></select></label>
+  <label>Grading company<select name="grader"></select></label><label>Grade<input name="grade" maxlength="30"></label>
+  <label>Certificate number<input name="certificate" maxlength="42"></label><label>Year<input name="year" maxlength="4" inputmode="numeric"></label>
+  <label>Item condition<select name="itemCondition"></select></label>
+  </div></details>
+  <div id="prices" class="prices"></div><label>Design notes<textarea name="notes" maxlength="3000" rows="2"></textarea></label></div><div class="actions"><span id="form-status" class="sub" role="status"></span><label class="desk-next"><input type="checkbox" id="stage-next">Add another</label><button class="primary" id="save">Save changes</button></div></form>
+  </dialog>
+<dialog id="photo-zoom" aria-label="Enlarged product photo"><button type="button" id="zoom-close" aria-label="Close photo">×</button><div id="zoom-viewport" tabindex="0" role="button" aria-label="Close photo. Scroll or pinch to magnify, drag to inspect."><img id="zoom-image" alt="" draggable="false" hidden><p id="zoom-status" role="status" hidden></p></div><p id="zoom-hint"><span class="zoom-hint-scroll">Scroll to zoom in or out</span><span class="zoom-hint-pinch">Pinch to zoom in or out</span></p></dialog>
+<dialog class="taxonomy-dialog" id="add-choice" aria-labelledby="add-choice-title">
+  <form>
+    <h2 id="add-choice-title">Add choice</h2>
+    <label>Name<input name="choice" required autocomplete="off"></label>
+    <p role="status" aria-live="polite"></p>
+    <div><button type="button" data-cancel>Cancel</button><button type="submit">Add</button></div>
+  </form>
+</dialog>
+</body>
+</html>
