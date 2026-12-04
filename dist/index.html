@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Lemrix TCG. Explore the shop, watch live Pokémon pack breaks, and meet Aaron.">
+  <meta name="description" content="Lemrix TCG. Explore the shop, and watch live Pokémon pack breaks.">
   <meta name="theme-color" content="#ffefce">
   <title>Lemrix TCG</title>
   <link rel="icon" href="/favicon.ico" type="image/x-icon">
@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
   <link rel="preload" href="assets/fredoka-700.woff2" as="font" type="font/woff2" crossorigin>
   <script src="motion.js"></script>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261204">
   <link rel="stylesheet" href="card-flight.css">
   <link rel="stylesheet" href="ending-motion.css">
   <style>
@@ -30,28 +30,12 @@
   <script defer src="card-flight.js"></script>
   <script defer src="vendor/gsap.min.js"></script>
   <script defer src="vendor/lenis.min.js"></script>
-  <script defer src="aaron-motion.js"></script>
-  <script defer src="sheet-snapshot.js"></script>
-  <script defer src="paper-texture.js"></script>
-  <script defer src="paper-fold.js"></script>
-  <script defer src="claw-motion.js"></script>
-  <script defer src="story-clock.js"></script>
+  <script defer src="story-clock.js?v=20261204"></script>
   <script defer src="after-hours/night.js"></script>
   <script defer src="tape-reveal.js"></script>
-  <script defer src="script.js"></script>
+  <script defer src="script.js?v=20261204"></script>
 </head>
 <body>
-  <svg class="paper-filters" aria-hidden="true" focusable="false" width="0" height="0">
-    <defs><filter id="arrival-streak" x="-8%" y="-2%" width="116%" height="104%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="0 0"/></filter>
-    <filter id="sheet-crumple" x="0" y="0" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-      <feFlood flood-color="#808080" result="flat-paper"/>
-      <feImage href="assets/paper-fold-map.png" preserveAspectRatio="none" result="gather"/>
-      <feImage href="assets/paper-bounds.png" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="sheet-edges"/>
-      <feComposite in="gather" in2="sheet-edges" operator="in" result="gather-on-sheet"/>
-      <feMerge result="vectors"><feMergeNode in="flat-paper"/><feMergeNode in="gather-on-sheet"/></feMerge>
-      <feDisplacementMap in="SourceGraphic" in2="vectors" scale="0" xChannelSelector="R" yChannelSelector="G"/>
-    </filter></defs>
-  </svg>
   <a class="skip" href="#main">Skip to content</a>
   <header class="bar">
     <div class="nav-shell">
@@ -60,7 +44,6 @@
       </a>
       <nav aria-label="Main navigation">
         <a href="#stream">Streams</a>
-        <a href="#about">Meet Aaron</a>
         <a class="mystery-nav" href="#after-hours" aria-label="????? — Cook’d × Lemrix">?????</a>
       </nav>
       <a class="nav-shop" href="shop/">Shop now</a>
@@ -70,7 +53,6 @@
   <main id="main">
     <div id="top" class="story">
       <div class="stream-anchor" aria-hidden="true"></div>
-      <div class="about-anchor" aria-hidden="true"></div>
       <div class="night-anchor" aria-hidden="true"></div>
       <div class="stage">
         <section class="green-scene" aria-labelledby="hero-title">
@@ -131,28 +113,8 @@
           <div class="impact" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
           <div class="briffits" aria-hidden="true"><i></i><i></i><i></i></div>
           </div>
-          <div class="crease-light" aria-hidden="true"></div>
-          <svg class="paper-rim" aria-hidden="true" focusable="false" preserveAspectRatio="none">
-            <defs><linearGradient id="paper-return" x1="0" x2=".9" y1="0" y2=".25"><stop stop-color="#8e5547"/><stop offset=".26" stop-color="#f7c99d"/><stop offset=".59" stop-color="#fff3cf"/><stop offset="1" stop-color="#be8861"/></linearGradient></defs>
-            <path fill="url(#paper-return)"/>
-          </svg>
         </section>
         <div class="fall-actor" aria-hidden="true"></div>
-        <div class="grabbing-hand" aria-hidden="true"></div>
-        <section id="about" class="about" aria-labelledby="about-title">
-          <div class="about-shell">
-            <div class="about-copy">
-              <h2 id="about-title">meet <em>Aaron.</em></h2>
-              <p>Aaron runs Lemrix in Brisbane. Join him on Whatnot to watch him open Pokémon packs and talk cards with other collectors.</p>
-              <p class="location">Shop 7, 88 Troughton Rd</p>
-              <a class="instagram" href="https://www.instagram.com/lemrix.tcg/">Instagram <b>@lemrix.tcg</b></a>
-            </div>
-            <div class="portrait" aria-label="Portrait of Aaron">
-              <div class="portrait-circle" aria-hidden="true"></div>
-              <div class="person"><img class="aaron" src="assets/aaron.webp" alt="Aaron"><div class="runner" aria-hidden="true"></div></div>
-            </div>
-          </div>
-        </section>
         <section id="after-hours" class="night" aria-labelledby="secret-title">
           <picture class="sky" aria-hidden="true">
             <source media="(scripting: enabled), (prefers-reduced-motion: reduce)" srcset="after-hours/art/night-sky-still.webp">

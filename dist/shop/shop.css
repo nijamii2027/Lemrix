@@ -236,7 +236,6 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
     min-height:36px;padding:0 5px;font-size:.875rem;
   }
 .wordmark-row>.side-link{grid-area:2/1;justify-self:end}
-.more-scenes>.side-link{grid-area:2/2}
 .more-scenes>.side-link:last-child{grid-area:2/3;justify-self:start;min-width:44px}
 }
 @media(max-width:360px){

@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {readFile,access} from 'node:fs/promises';
+import {Script,runInNewContext} from 'node:vm';
+const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
+const [html,shop,css,js,clock]=await Promise.all(['dist/index.html','dist/shop/index.html','dist/style.css','dist/script.js','dist/story-clock.js'].map(read));
+assert.ok(!/Meet Aaron|id="about"|about-anchor|aaron-motion\.js/i.test(html+shop));
+assert.ok(!/\b(?:drawPull|drawRunner|aboutShell|pullTime|runnerTime)\b/.test(js));
+assert.match(js,/const panels = \[studio,night\]/);
+assert.match(js,/const anchors = \[select\('\.stream-anchor'\),select\('\.night-anchor'\)\]/);
+assert.match(css,/\.has-motion \.story\{height:590svh\}/);
+assert.match(css,/\.has-motion \.night-anchor\{top:249svh\}/);
+assert.match(html,/id="stream"[\s\S]*id="after-hours"/);
+new Script(js);
+const context={window:{}};runInNewContext(clock,context);
+const c=context.window.LemrixStoryClock(4.18,1.64);
+function settle(){for(let i=0;i<900;i++)c.tick(1/60)}
+c.setGoal(1,0);settle();assert.equal(c.fall,4.18);assert.equal(c.reveal,0);assert.equal(c.cover,0);
+c.setGoal(2,0);settle();assert.ok(Math.abs(c.reveal-1.64)<1e-9);assert.equal(c.cover,0);
+c.setGoal(2,1);settle();assert.equal(c.cover,1);
+c.setGoal(1,0);settle();assert.equal(c.cover,0);assert.equal(c.reveal,0);assert.equal(c.fall,4.18);
+c.setGoal(0,0);settle();assert.equal(c.fall,0);
+c.setGoal(2,0,true);assert.ok(Math.abs(c.reveal-1.64)<1e-9);
+const original=await read('archive/meet-aaron/original/dist/index.html');assert.match(original,/id="about"/);
+for(const file of ['aaron-motion.js','assets/aaron.webp','assets/aaron-climb.webp','paper-fold.js','script.js'])await access(new URL('../archive/meet-aaron/original/dist/'+file,import.meta.url));
+console.log('Verified archived Meet Aaron section, three-scene scroll clock, footer, reverse navigation and removed navigation links.');

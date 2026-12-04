@@ -5,7 +5,6 @@
   const stage = select('.stage');
   const hero = select('.green-scene');
   const studio = select('.tv-scene');
-  const about = select('.about');
   const night = select('.night');
   // Optional artwork can finish loading independently of the scroll and card clocks.
   let patrol;
@@ -44,10 +43,9 @@
     const actor = select('.fall-actor'), idle = select('.reclining');
     const crt = select('.crt'), watcher = select('.watcher'), flat = select('.flattened');
     const smoke = select('.impact'), puffs = [...smoke.children], skid = select('.briffits');
-    const hand = select('.grabbing-hand'), runner = select('.runner'), person = select('.person');
     const heroCopy = hero.querySelector('.hero-copy'), copy = studio.querySelector('.tv-copy');
     const shadow = select('.tv-floor');
-    const tvArt=select('.tv-artwork'), sky=select('.daylight'), halo=select('.portrait-circle');
+    const tvArt=select('.tv-artwork'), sky=select('.daylight');
     const pointer={x:0,y:0}, drift={x:0,y:0};
     const aimAtPointer=event=>{
       if(event.pointerType!=='mouse')return;
@@ -58,10 +56,8 @@
     stage.addEventListener('pointerleave',centrePointer);
     const nav = [...document.querySelectorAll('.nav-shell nav a[href^="#"]')];
     const bar = select('.bar'), footer = select('.footer');
-    const aboutShell = about.querySelector('.about-shell');
-    const blurKernel = select('#arrival-streak feGaussianBlur');
-    const panels = [studio,about,night];
-    const anchors = [select('.stream-anchor'),select('.about-anchor'),select('.night-anchor')];
+    const panels = [studio,night];
+    const anchors = [select('.stream-anchor'),select('.night-anchor')];
     panels.forEach((panel,i) => {
       const id = panel.id;
       panel.removeAttribute('id');
@@ -69,26 +65,22 @@
     });
     const lenis = Lenis && window.ResizeObserver && new Lenis({anchors:true,lerp:.09,syncTouch:false});
 
-    const fall = {time:0}, pull = {time:0};
-    const fallEnd = 4.18, pullEnd = 2.54, revealEnd = 1.64;
-    const storyClock = window.LemrixStoryClock(fallEnd,pullEnd,revealEnd);
+    const fall = {time:0};
+    const fallEnd = 4.18, revealEnd = 1.64;
+    const storyClock = window.LemrixStoryClock(fallEnd,revealEnd);
     const tape = window.createLemrixTapeReveal?.(select('.tape-reveal'),night);
-    const claw = window.createLemrixClaw?.(hand);
-    let palm;
-    const paper = window.LemrixPaper && window.LemrixPaperTexture ? window.LemrixPaper(studio) : null;
-    const drawRunner = window.LemrixClimb?.create(runner);
-    let destination = -1, w, h, size, home, seat, landing, art, photoW, photoH;
+    let destination = -1, w, h, size, home, seat, landing, art;
     let scrollGeometry=null;
     function readScrollGeometry(){
       const page=document.scrollingElement || document.documentElement;
       scrollGeometry={maxScroll:page.scrollHeight-page.clientHeight,storyTop:story.offsetTop};
     }
-    let lastPose = -1, lastGrip = -1, lastBlur = -1, runnerTime = 0, displayedCover = -1;
+    let lastPose = -1, displayedCover = -1;
     let scrollDepth = 0, lastReveal = -1, nightDepth = 0;
     let lastNightView = false, lastNightDepth = -1, lastNightCover = -1, lastNav = null, screenHeight = 0;
     let idleTime=0, idleAtLift=0, watchTime=0;
     const sleepLoop=select('.sleep-loop'), watchLoop=select('.watch-loop');
-    const visited = [actor,hero,idle,crt,watcher,flat,smoke,...puffs,skid,studio,about,hand,runner,copy,shadow,heroCopy];
+    const visited = [actor,hero,idle,crt,watcher,flat,smoke,...puffs,skid,studio,copy,shadow,heroCopy];
     const visible = (el, show) => {const value=show?'visible':'hidden';if(el.style.visibility!==value)el.style.visibility=value;};
     const transforms=new WeakMap();
     const move = (el,x,y,extra='') => {
@@ -158,21 +150,14 @@
       screenHeight=screen.h;
       landing={x:screen.x+screen.w*.56, y:screen.y+screen.h*.886};
       seat={x:end.x+end.w/2,y:end.y+end.h};
-      photoW=person.offsetWidth;photoH=person.offsetHeight;
-      palm = box(hand);
-      const anchor = claw?.anchor || {x:.095,y:.49};
-      hand.style.transformOrigin = (anchor.x*100)+'% '+(anchor.y*100)+'%';
-      paper?.measure(w,h,palm.x+palm.w*anchor.x,palm.y+palm.h*anchor.y);
       move(flat,landing.x-art.x-size/2,landing.y-art.y-size*.9625);
       move(smoke,landing.x,landing.y);
       move(skid,seat.x+size*.35,seat.y-size*.11);
     }
     function interactionState() {
-      const inAbout=pull.time>pullEnd*.94;
-      const inStudio=fall.time>fallEnd-.12 && pull.time<.22;
-      hero.inert=fall.time>.16 || pull.time>0;
+      const inStudio=fall.time>fallEnd-.12 && storyClock.reveal<.08;
+      hero.inert=fall.time>.16;
       studio.inert=!inStudio;
-      about.inert=!inAbout || storyClock.reveal>.08;
       night.inert=storyClock.reveal<revealEnd*.97 || displayedCover>=.98;
       if(streamReady!==inStudio){streamReady=inStudio;playback();}
     }
@@ -200,7 +185,6 @@
       visible(actor,show);
       visible(flat,t>=impactHandoff && t<2.33);
       visible(watcher,t>=fallEnd-.035);
-      if(t>=fallEnd-.035) paper?.warm();
       if(t<fallEnd){watchTime=0;sprite(watchLoop,0,9,6);}
       if(show){
         let x,y,angle=0,sx=1,sy=1,n;
@@ -244,53 +228,8 @@
       stage.style.translate=t>2.15&&t<2.44?4*shake+'px '+2*shake+'px':'';
       interactionState();
     }
-    function drawPull() {
-      const t=pull.time;
-      const extend=easeOut(phase(t,0,.61));
-      const creep=phase(t,.81,1.63), rip=phase(t,1.51,2.52);
-      const tug=.12*smooth(creep)+.88*smooth(rip);
-      // The tips reach the sheet first. The wrist keeps curling as the sheet moves.
-      const first=smooth(phase(t,.34,.88)), gather=smooth(phase(t,.65,1.46));
-      const tighten=smooth(phase(t,1.12,2.03));
-      const close=.24*first+.47*gather+.29*tighten;
-      const pressure=.21*smooth(phase(t,.47,.96))+.36*gather+.43*tighten;
-      const travel=w*tug;
-      const wrist=-9*(1-extend)-4.5*Math.sin(Math.PI*phase(t,.47,1.72))+3.2*tug;
-      const reach=(1-extend)*w*.96;
-      const press=palm.h*(.061*Math.sin(Math.PI*phase(t,.42,1.96))-.12*(1-extend));
-      if(claw) claw.draw(close);
-      else {
-        const grip=Math.min(6,Math.floor(close*7));
-        if(grip!==lastGrip){sprite(hand,grip,7,1);lastGrip=grip;}
-      }
-      visible(hand,t>0 && t<pullEnd);
-      move(hand,reach+travel,press,'rotate('+wrist+'deg)');
-      move(studio,travel,0);
-      let tips;
-      if(claw && pressure>0 && tug<.999){
-        const pivot=claw.anchor, angle=wrist*Math.PI/180;
-        const cos=Math.cos(angle),sin=Math.sin(angle);
-        tips=claw.contacts(close).map(tip=>{
-          const x=(tip.x-pivot.x)*palm.w, y=(tip.y-pivot.y)*palm.h;
-          return {x:palm.x+pivot.x*palm.w+reach+x*cos-y*sin,
-            y:palm.y+pivot.y*palm.h+press+x*sin+y*cos,pressure:tip.pressure};
-        });
-      }
-      paper?.draw(pressure,tug,tips);
-      move(about,(tug-1)*(w-Math.min(w*.055,70)),0);
-      visible(about,t>.67);
-      // Horizontal shutter blur follows the incoming sheet's velocity; the settled type is crisp.
-      const velocity=.12*6*creep*(1-creep)/.82+.88*6*rip*(1-rip)/1.01;
-      const blur=Math.round(Math.min(13,w*.012)*velocity);
-      if(blur!==lastBlur){
-        blurKernel.setAttribute('stdDeviation',blur+' '+(blur*.07).toFixed(2));
-        aboutShell.style.filter=blur?'url(#arrival-streak)':'';
-        lastBlur=blur;
-      }
-      interactionState();
-    }
     measure();
-    const sectionAt=q=>q<.22?0:q<1.78?1:q<3.32?2:3;
+    const sectionAt=q=>q<.22?0:q<1.78?1:2;
     function selectDestination(instant=false) {
       if(!h)return;
       // Resize observers invalidate the scroll geometry, so scrolling no longer
@@ -307,19 +246,15 @@
         destination=index;
       }
       // Scenery drifts independently. Only the rising end panel carries the title behind the roof.
-      nightDepth=phase(scrollDepth,3.82,endDepth-1);
+      nightDepth=phase(scrollDepth,2.52,endDepth-1);
       storyClock.setGoal(index,remaining<=1.5?1:clamp(1-remaining/h),instant);
       heroCopy.style.translate='0 '+(-Math.min(.22,Math.max(0,scrollDepth))*h*.12)+'px';
     }
     function paintStory(force=false){
-      const fallTime=storyClock.fall, pullTime=storyClock.pull, cover=storyClock.cover;
+      const fallTime=storyClock.fall, cover=storyClock.cover;
       if(force || fallTime!==fall.time){
         if(fallTime===0 && fall.time>0)idleTime=idleAtLift*.068;
         fall.time=fallTime;drawFall();
-      }
-      if(force || pullTime!==pull.time){
-        if(pullTime>0 && pull.time===0)runnerTime=0;
-        pull.time=pullTime;drawPull();
       }
       const reveal = storyClock.reveal;
       if(force || reveal!==lastReveal){
@@ -344,9 +279,9 @@
         bar.inert=cover>=.995;
         interactionState();
       }
-      window.LemrixCards?.setStoryView(fallTime<2.02 && cover<1,fallTime>0 && pullTime<pullEnd && cover<1);
+      window.LemrixCards?.setStoryView(fallTime<2.02 && cover<1,fallTime>0 && reveal<revealEnd*.755 && cover<1);
       const active=cover>.94 ? '' : reveal>revealEnd*.5 ? '#after-hours' :
-        pullTime>pullEnd*.6 ? '#about' : fallTime>fallEnd*.47 ? '#stream' : '';
+        fallTime>fallEnd*.47 ? '#stream' : '';
       if (active===lastNav) return;
       lastNav=active;
       for(const link of nav){
@@ -369,21 +304,16 @@
       const damping=1-Math.exp(-dt*6);
       drift.x=lerp(drift.x,pointer.x,damping);drift.y=lerp(drift.y,pointer.y,damping);
       if(fall.time===0)positionLayer(sky,drift.x*4,drift.y*3);
-      const parallax=phase(fall.time,fallEnd-.03,fallEnd)*(1-phase(pull.time,0,.5));
+      const parallax=phase(fall.time,fallEnd-.03,fallEnd)*(1-phase(storyClock.reveal,0,.5));
       positionLayer(tvArt,drift.x*9*parallax,drift.y*3*parallax);
       positionLayer(watcher,drift.x*4*parallax,drift.y*2*parallax);
-      if(pull.time>0)positionLayer(halo,drift.x*8,drift.y*4);
       if(fall.time===0 && destination===0){
         idleTime+=dt;
         sprite(sleepLoop,Math.floor(idleTime/.068)%120,12,10);
       }
-      if(fall.time===fallEnd && pull.time<.5 && destination>0){
+      if(fall.time===fallEnd && storyClock.reveal<.5 && destination>0){
         watchTime+=dt;
         sprite(watchLoop,Math.floor(watchTime/.104)%54,9,6);
-      }
-      if(pull.time>.67 && lastReveal<revealEnd*.79 && displayedCover<1){
-        runnerTime+=Math.min(deltaMs,80)/1000;
-        drawRunner?.(runnerTime,photoW,photoH);
       }
     };
 
@@ -391,7 +321,7 @@
       if(!live || document.hidden || !stage.clientWidth || !stage.clientHeight)return;
       measure();
       selectDestination();
-      paintStory(true);drawRunner?.(runnerTime,photoW,photoH);
+      paintStory(true);
     }
     if(gsap && !location.hash && window.scrollY<4){
       gsap.from(hero.querySelectorAll('h1>span,h1>em,.hero-shop'),{
@@ -453,14 +383,14 @@
       document.removeEventListener('resume',wake);
       for(const el of surfaces.keys()){el.querySelector('canvas')?.remove();el.style.backgroundImage='';}
       lenis?.destroy();
-      paper?.destroy();drawRunner?.destroy();claw?.destroy?.();tape?.destroy();
+      tape?.destroy();
       patrol?.setView(false,0);night.style.visibility='';
-      bar.inert=false;footer.inert=false;footer.removeAttribute('style');aboutShell.style.filter='';
+      bar.inert=false;footer.inert=false;footer.removeAttribute('style');
       stage.style.translate='';
       stage.removeEventListener('pointermove',aimAtPointer);stage.removeEventListener('pointerleave',centrePointer);
-      tvArt.style.translate='';halo.style.translate='';sky.style.translate='';
+      tvArt.style.translate='';sky.style.translate='';
       visited.forEach(el=>el.removeAttribute('style'));
-      [hero,studio,about,night].forEach(el=>el.inert=false);
+      [hero,studio,night].forEach(el=>el.inert=false);
       nav.forEach(a=>a.removeAttribute('aria-current'));
       panels.forEach((el,i)=>{const id=anchors[i].id;anchors[i].removeAttribute('id');el.id=id;});
       document.documentElement.classList.remove('has-motion','story-ready');
