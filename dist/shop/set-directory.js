@@ -270,7 +270,7 @@ window.LemrixSets = [
   {"id": "xy3", "name": "Furious Fists", "series": "XY", "code": "FFI", "language": "English", "year": 2014, "aliases": ["xy3"], "printedTotal": 111},
   {"id": "xy4", "name": "Phantom Forces", "series": "XY", "code": "PHF", "language": "English", "year": 2014, "aliases": ["xy4"], "printedTotal": 119},
   {"id": "xy1", "name": "XY", "series": "XY", "code": "XY", "language": "English", "year": 2014, "aliases": ["xy1"], "printedTotal": 146},
-  {"id": "xya", "name": "Yellow A Alternate", "series": "XY", "code": "xya", "language": "English", "year": 2014, "printedTotal": 6},
+  {"id": "xya", "name": "Yellow A Alternate", "series": "XY", "code": "xya", "language": "English", "year": 2014, "aliases": ["Alternate Art Promos", "Yellow A Alternate Art", "Yellow A Promos", "Mega Powers Collection"], "printedTotal": 6},
   {"id": "XY5a", "name": "ガイアボルケーノ", "series": "XY", "code": "XY5a", "language": "Japanese", "year": 2014, "printedTotal": 70},
   {"id": "XY5b", "name": "タイダルストーム", "series": "XY", "code": "XY5b", "language": "Japanese", "year": 2014, "printedTotal": 70},
   {"id": "XY4", "name": "ファントムゲート", "series": "XY", "code": "XY4", "language": "Japanese", "year": 2014, "printedTotal": 88},

@@ -202,6 +202,14 @@ window.LemrixCapture = function createDesk(form) {
       for(const name of ['certificate','grade'])if(result.warning?.includes(name+' readings disagree') && !edited.has(name) && suggested.has(name) && field(name).value===suggested.get(name)){
         field(name).value='';suggested.delete(name);changed();
       }
+      if(result.unresolved?.length){
+        for(const name of [...result.unresolved,'description']){
+          if(edited.has(name)||!suggested.has(name)||field(name).value!==suggested.get(name))continue;
+          const input=field(name);
+          if(window.LemrixTaxonomy.has(name))window.LemrixTaxonomy.selectValue(input,'');else input.value='';
+          suggested.delete(name);before[name]=input.value;changed();
+        }
+      }
       const {accepted,preserved}=applySuggestions(result.fields,before);
       if(accepted.length)changed();
       const conflict=window.LemrixListingGradeConflict?.(field('name').value,

@@ -99,8 +99,8 @@
       document.head.append(style);
     }
     const files = ['set-directory.js','taxonomy.js','photo-studio.js','scan-reader.js','capture-desk.js','inline-editor.js'];
-    const updated=new Set(['taxonomy.js','photo-studio.js','scan-reader.js','capture-desk.js','inline-editor.js']);
-    await Promise.all(files.map(file=>loadShopScript(updated.has(file)?file+'?v=8':file)));
+    const updated=new Set(['set-directory.js','taxonomy.js','photo-studio.js','scan-reader.js','capture-desk.js','inline-editor.js']);
+    await Promise.all(files.map(file=>loadShopScript(updated.has(file)?file+'?v=9':file)));
     desk ||= window.LemrixCapture(form);
     inline ||= window.LemrixInlineEditor({read,write,toggleRemoval,busy:()=>busy});
   }

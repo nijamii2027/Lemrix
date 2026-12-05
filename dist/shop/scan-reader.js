@@ -24,8 +24,10 @@
   function languageOf(text) {
     if (/\b(?:JPN|JAPANESE|JAPAN)\b|日本語/i.test(text)) return 'Japanese';
     if (/\b(?:ENGLISH|ENG)\b/i.test(text)) return 'English';
+    // Older English Mega EX cards have Japanese attack lettering in their art.
+    // Read the language of the rules, not decorative characters.
+    if (/\b(?:weakness|retreat(?: cost)?|stage [12]|basic energy|discard pile|your opponent|your turn ends|active pok[eé]mon|booster (?:pack|box|bundle)|elite trainer box)\b/i.test(text)) return 'English';
     if (/ポケモン|エネルギー|たねポケモン|ワザ|トレーナーズ|にげる|弱点|相手の|自分の|拡張パック|強化拡張|ブースターパック/.test(text)) return 'Japanese';
-    if (/\b(?:weakness|retreat|stage [12]|basic energy|discard pile|your opponent|booster (?:pack|box|bundle)|elite trainer box)\b/i.test(text)) return 'English';
     return '';
   }
 
@@ -34,9 +36,34 @@
     const fraction=text.match(/(?:^|[^A-Za-z0-9])((?:[A-Z]{1,4})?\d{1,4}[a-z]?)\s*[/／]\s*((?:[A-Z]{1,4})?\d{1,4}|(?:SM|SV|XY|S|DP|BW|M)-?P)(?![A-Za-z\d])/i);
     if(fraction && !(Number(fraction[2])>=1900 && Number(fraction[2])<=2099))
       return fraction[1].toUpperCase()+'/'+fraction[2].toUpperCase();
+    // Modern promos print a namespace and language beside a separate number.
+    const promo=text.match(/\b(SWSH|SVP|MEP|SM|XY|BW)\s*(?:EN\s*)?(\d{2,3})(?![A-Za-z\d])/i);
+    if(promo)return (promo[1]+promo[2]).toUpperCase();
     const numbered=first(text,/(?:#|№|No\.\s*)\s*([a-z]{0,4}\d{1,4}[a-z]?)(?![a-z\d])/i);
     if(numbered) return numbered.toUpperCase();
-    if(!slab) return first(text,/\b((?:SWSH|SVP|SM|XY|BW)\d{2,3})\b/i)?.toUpperCase();
+  }
+  function namespaceOf(number=''){
+    const [n,d]=number.toUpperCase().split('/');
+    const pref=/^(SWSH|SVP|MEP|SM|XY|BW)(\d{2,3})$/.exec(n);
+    if(pref)return {id:{SWSH:'swshp',SVP:'svp',MEP:'mep',SM:'smp',XY:'xyp',BW:'bwp'}[pref[1]],language:'English',num:pref[2]};
+    if(d && /^(?:SM|SV|XY|S|DP|BW|M)-?P$/.test(d))return {id:d.replace(/-?P$/,'-P'),language:'Japanese',num:n};
+    return null;
+  }
+  function explicitSetCode(text,language,number){
+    // Restrict set-code recognition to a code printed next to the number.
+    // Do not search attacks, rule boxes or flavour text for expansion names.
+    if(!number)return null;
+    const n=number.split('/')[0].replace(/^[A-Z]+(?=\d)/,'');
+    const normalized=String(text).normalize('NFKC').toUpperCase();
+    const escaped=n.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&');
+    const hits=directory().filter(entry=>{
+      if(language && entry.language!==language)return false;
+      const code=String(entry.code||'').toUpperCase();
+      if(!/^[A-Z0-9-]{2,8}$/.test(code)||/^(?:PR|BASE|PROMO|POP)$/.test(code))return false;
+      const pattern=code.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&');
+      return new RegExp('(?:^|[^A-Z0-9])'+pattern+'[ \\t]+(?:(?:EN|JP|JA|JPN)[ \\t]+)?0*'+escaped+'(?![A-Z0-9])','i').test(normalized);
+    });
+    return hits.length===1?hits[0]:null;
   }
   function findSet(text,language) {
     const input=words(text);
@@ -78,9 +105,10 @@
     const labelGrade=gradeWords.test(header);
     const isSlab=Boolean(grader || hints.qrCertificate || (hints.redLabel && (labelGrade || /\b(?:19|20)\d{2}\b/.test(header))) ||
       (labelGrade && /(?:#\d{1,4}|\b\d{8,10}\b)/.test(header)));
-    const lang=languageOf(header)||languageOf(front);
+    const lang=languageOf(front)||languageOf(header);
     if(lang)fields.language=lang;
-    const number=collector(header,isSlab)||collector(front,isSlab);
+    const frontNumber=collector(front,isSlab), headerNumber=collector(header,isSlab);
+    const number=isSlab?(headerNumber||frontNumber):(frontNumber||headerNumber);
     if(number)fields.cardNumber=number;
     if(isSlab){
       fields.category='Slabs';fields.format='Graded card';fields.productType='slab';
@@ -116,8 +144,12 @@
     }else if(/\b(?:binder|deck sleeves|card sleeves|deck box)\b/i.test(front)) {
       fields.category='Accessories';fields.format=titleCase(front.match(/\b(?:binder|deck sleeves|card sleeves|deck box)\b/i)[0].toUpperCase());fields.productType='accessory';
     }
-    const set=findSet(header+'\n'+front,lang);
+    const namespace=namespaceOf(number);
+    const set=namespace?directory().find(s=>s.id===namespace.id&&s.language===namespace.language):
+      isSlab||fields.category==='Packs'?findSet(isSlab?header:front,lang):
+      fields.category==='Singles'?explicitSetCode(front,lang,number):null;
     if(set) { fields.set=set.name;fields.series=set.series; }
+    if(namespace)fields.language=namespace.language;
     else if(isSlab){
       const promo=first(header,/\b(SM|XY|SWSH|SV|BW)[. ]+(?:BLACK STAR )?PROMOS?\b/i)?.toUpperCase();
       if(promo){fields.set=promo+' Promo';fields.series=promoSeries[promo];}
@@ -126,10 +158,16 @@
     return {fields,text,warning:notices.join(' ')};
   }
 
+  function normalizedPrinting(value){
+    return normalize(value).replace(/([a-z0-9])(vmax|vstar|ex|gx)(?= |$)/g,'$1 $2').replace(/\s+/g,' ').trim();
+  }
   function printingName(text,name){
-    const normalized=normalize(name);
+    const normalized=normalizedPrinting(name);
     return normalized.length>=2 && (text.includes(' '+normalized+' ') ||
       (/[\u3040-\u30ff\u4e00-\u9fff]/.test(normalized) && text.replace(/ /g,'').includes(normalized.replace(/ /g,''))));
+  }
+  function indexKey(value){
+    return plainNumber(value);
   }
   async function getIndex(lang){
     if(!indexes.has(lang)){
@@ -137,9 +175,13 @@
         if(!response.ok)throw Error('Reference unavailable.');
         const groups=await response.json(),index=new Map();
         for(const [set,items] of Object.entries(groups))for(const [num,name] of items){
-          const n=plainNumber(num);
-          if(!index.has(n))index.set(n,[]);
-          index.get(n).push({set,num,name});
+          const keys=new Set([indexKey(num)]);
+          if(set==='svp')keys.add(indexKey('SVP'+num));
+          if(set==='mep')keys.add(indexKey('MEP'+num));
+          for(const n of keys){
+            if(!index.has(n))index.set(n,[]);
+            index.get(n).push({set,num,name});
+          }
         }
         return index;
       }).catch(error=>{indexes.delete(lang);throw error;});
@@ -147,33 +189,71 @@
     }
     return indexes.get(lang);
   }
+  function uncertain(result,message){
+    result.warning=[result.warning,message].filter(Boolean).join(' ');
+    // Unverified raw-card metadata must not survive a subsequent scan.
+    result.unresolved=['set','series','name'];
+    delete result.fields.set;delete result.fields.series;
+    return result;
+  }
   async function matchPrinting(result) {
     const f=result.fields;
-    if(!['Singles','Slabs'].includes(f.category) || !f.cardNumber)return;
+    if(!['Singles','Slabs'].includes(f.category))return result;
+    const raw=f.category==='Singles';
+    if(!f.cardNumber)return raw?uncertain(result,'Could not read the collector number. Photograph the bottom of the card clearly or choose its set manually.'):result;
     const [num,denom]=f.cardNumber.split('/');
-    const options=f.language==='English'?['en']:f.language==='Japanese'?['ja']:['en','ja'];
-    const text=words([f.name,result.text].filter(Boolean).join(' '));
+    const namespace=namespaceOf(f.cardNumber);
+    const options=namespace?[namespace.language==='Japanese'?'ja':'en']:f.language==='English'?['en']:f.language==='Japanese'?['ja']:['en','ja'];
+    const text=' '+normalizedPrinting([f.name,result.text].filter(Boolean).join(' '))+' ';
     const matches=[];
     for(const lang of options){
       const language=lang==='ja'?'Japanese':'English';
       const catalogue=await getIndex(lang);
-      const rows=catalogue.get(plainNumber(num))||[];
+      const key=indexKey(namespace?.language==='Japanese'?namespace.num:num);
+      const rows=catalogue.get(key)||[];
       for(const row of rows){
-        const set=directory().find(s=>s.id===row.set && s.language===language);
-        const sameSet=Boolean(f.set && set && normalize(set.name)===normalize(f.set));
+        const entry=directory().find(s=>s.id===row.set && s.language===language);
+        if(!entry || namespace && entry.id!==namespace.id)continue;
+        const sameSet=Boolean(f.set && normalize(entry.name)===normalize(f.set));
         if(f.set && !sameSet)continue;
-        // A printed set code and collector number identify a printing even on a foil
-        // whose title cannot be read through glare. A number alone never suffices.
-        if(!sameSet && !printingName(text,row.name))continue;
-        const printed=set?.printedTotal ?? set?.official;
-        if(denom && /^\d+$/.test(denom) && printed && Number(denom)!==Number(printed))continue;
-        matches.push({...row,language,entry:set});
+        const named=printingName(text,row.name);
+        if(!sameSet && !namespace && !named)continue;
+        const printed=entry.printedTotal ?? entry.official;
+        if(denom && /^\d+$/.test(denom)){
+          // Yellow A reprints retain the ORIGINAL expansion denominator, not
+          // the number of cards in the database's alternate-art subgroup.
+          if(entry.id==='xya'){
+            const original=rows.some(other=>other.set!=='xya' &&
+              normalizedPrinting(other.name)===normalizedPrinting(row.name) &&
+              directory().some(set=>set.id===other.set&&set.language===language&&Number(set.printedTotal??set.official)===Number(denom)));
+            if(!original)continue;
+          }else if(printed && Number(denom)!==Number(printed))continue;
+          else if(raw && !printed && !sameSet && !namespace)continue;
+        }
+        if(raw && !denom && !sameSet && !namespace && !/[A-Z]$/i.test(num))continue;
+        // Prefix alone establishes the promo set, but only a matching name or
+        // an explicitly printed namespace/code can establish the printing.
+        matches.push({...row,language,entry,named});
       }
     }
-    if(matches.length!==1)return;
-    const match=matches[0];
-    f.name=match.name; f.language=match.language;
-    if(match.entry){f.set=match.entry.name;f.series=match.entry.series;}
+    let candidates=matches;
+    if(candidates.some(m=>m.named))candidates=candidates.filter(m=>m.named);
+    // The index lists some Yellow A cards twice: in the original expansion
+    // and in the alternate-art group. The printed suffix identifies the
+    // alternate; collapse only identical names and collector numbers.
+    const alternates=candidates.filter(m=>m.entry.id==='xya' && /[a-z]$/i.test(num));
+    if(alternates.length===1){
+      const alt=alternates[0];
+      candidates=candidates.filter(m=>m===alt || m.language!==alt.language ||
+        normalizedPrinting(m.name)!==normalizedPrinting(alt.name) || indexKey(m.num)!==indexKey(alt.num));
+    }
+    if(candidates.length!==1){
+      if(raw)return uncertain(result,candidates.length?'Several printings match. Check the collector number and select the exact set.':'No verified card/set match. Retake the photo or search the set database.');
+      return result;
+    }
+    const match=candidates[0];
+    f.name=match.name;f.language=match.language;f.set=match.entry.name;f.series=match.entry.series;
+    return result;
   }
 
   function loadScript(file) {
@@ -276,16 +356,22 @@
       const digit=await readPatch(patch(front,x+width*.89,y+h*.44,width*.11,h*.355,200,5),'7',true);
       if(/^(10|[1-9](?:\.5)?)$/.test(digit.trim()))grade=digit.trim();
     } else {
-      header=await readPatch(patch(front,0,0,1,.28,1150),'11');
-      body=await readPatch(patch(front,0,0,1,1,1250),'11');
-      const lower=await readPatch(patch(front,0,.78,1,.22,1180),'11');
+      header=await readPatch(patch(front,0,0,1,.25,1550,4),'11');
+      body=await readPatch(patch(front,0,0,1,1,1550),'11');
+      const lower=await readPatch(patch(front,0,.76,1,.24,1650,4),'11');
       body+='\n'+lower;
+      // Foil cards frequently have tiny collector numbers. Give the lower
+      // edge a second, magnified read when the ordinary pass missed it.
+      if(!collector(header+'\n'+body,false)){
+        const lowerLine=await readPatch(patch(front,0,.86,1,.14,2000,5),'6');
+        body+='\n'+lowerLine;
+      }
     }
     if(back){onProgress('Checking the back photo…');rear=await readPatch(patch(back,0,0,1,.24,1100),'11');}
     const qrCertificate=await qrTask;
     const result=parseText(header+'\n'+body,rear,{header,grade,redLabel:Boolean(label),qrCertificate});
     onProgress('Matching the card and set…');
-    try { await matchPrinting(result); } catch {}
+    try { await matchPrinting(result); } catch {if(result.fields.category==='Singles')uncertain(result,'The card database could not be loaded. Choose the set manually.');}
     ensureCurrent();
     if(!Object.keys(result.fields).length)result.warning='No clear label was found. Retake the photo or enter its details.';
     return result;
@@ -312,5 +398,5 @@
     }
   }
   window.addEventListener('pagehide',cancel);
-  window.LemrixScan=Object.freeze({read,parseText,cancel});
+  window.LemrixScan=Object.freeze({read,parseText,matchPrinting,cancel});
 })();
