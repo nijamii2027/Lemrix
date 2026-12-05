@@ -30,8 +30,8 @@
   <script defer src="logo-peek.js"></script>
   <script defer src="cart.js?v=2"></script>
   <script defer src="shop.js?v=11"></script>
-  <script defer src="editor.js?v=10"></script>
-  <link rel="stylesheet" href="editor.css?v=7">
+  <script defer src="editor.js?v=11"></script>
+  <link rel="stylesheet" href="editor.css?v=8">
   <link rel="stylesheet" href="collectors.css?v=5">
   <link rel="stylesheet" href="logo-peek.css">
 </head>
@@ -291,6 +291,7 @@
   <section id="capture-desk">
     <div class="desk-heading"><h3>Photos &amp; autofill</h3></div>
     <p id="capture-intro">Take a front photo to fill in the card details. Add the back, then review and price your listing.</p>
+    <label id="scan-language-wrap">Card scan language <select id="scan-language"><option value="auto">Auto (English / Japanese)</option><option value="english">English</option><option value="japanese">Japanese</option><option value="korean">Korean</option><option value="zh-hans">Chinese (Simplified)</option><option value="zh-hant">Chinese (Traditional)</option><option value="thai">Thai</option><option value="indonesian">Indonesian</option><option value="french">French</option><option value="german">German</option><option value="italian">Italian</option><option value="spanish">Spanish</option><option value="portuguese">Portuguese</option><option value="latin-american-spanish">Latin American Spanish</option><option value="dutch">Dutch</option><option value="russian">Russian</option><option value="polish">Polish</option></select><small>Choose a language if auto recognition misses the card.</small></label>
     <div class="desk-classification"><label>Product type<select name="productType"><option value="card">Raw card</option><option value="slab">Graded slab</option><option value="pack">Pack</option><option value="box">Box or tin</option><option value="accessory">Accessory</option></select></label><label>Shop section<select name="category"><option>Singles</option><option>Slabs</option><option>Packs</option><option>Accessories</option></select></label></div>
     <small id="new-section-help">Choose where this product appears in the shop.</small>
     <label id="capture-copy-wrap" hidden>Photograph copy<select id="capture-copy"></select></label>
@@ -299,6 +300,8 @@
     <div id="live-capture" hidden><label id="camera-picker" hidden>Camera<select id="desk-camera"></select></label><video id="desk-video" playsinline muted></video><div class="desk-actions"><button type="button" id="desk-shutter">Capture front</button><button type="button" id="camera-stop">Close camera</button></div></div>
     <div id="crop-review" hidden><p id="photo-quality" role="status"></p><div id="crop-corners" hidden></div><img id="crop-proof" alt="Product photo preview" hidden><div class="desk-actions"><label><input type="checkbox" id="desk-crop"> Crop / straighten (optional)</label><button type="button" aria-pressed="false" id="crop-preview-toggle">Preview result</button><button type="button" id="desk-rotate">Rotate 90°</button><label><input type="checkbox" id="desk-balance">Balance lighting</label></div></div>
     <p id="capture-hint" class="sub" role="status"></p><button type="button" class="secondary" id="read-label" disabled>Autofill from photo</button>
+    <div id="scan-matches" hidden><label>Possible card matches <select id="scan-match-choice" aria-describedby="scan-match-help"></select></label><div class="scan-reference"><img id="scan-reference-image" alt="Reference card image" hidden loading="lazy" referrerpolicy="no-referrer"><p id="scan-match-help">Compare the reference with your card, then confirm the exact printing.</p></div><button type="button" id="scan-match-use" class="secondary">Use this printing</button></div>
+    <small id="scan-reference-credit">Extended card data: <a href="https://cardcorpus.com/" target="_blank" rel="noopener noreferrer">CardCorpus</a> · CC BY 4.0. Photos are processed on your device.</small>
   </section>
   <label>Product name<input name="name" maxlength="100" required></label><label>Description<textarea name="description" rows="3" maxlength="3000" required></textarea></label><label><span id="new-quantity-label">Stock quantity</span><input placeholder="Unset" name="quantity" type="number" inputmode="numeric" min="0" max="1000000" step="1"></label><div class="cols"><label>Format<input name="format" maxlength="100"></label><label>Collection<select name="collection"><option value="">Regular listing</option><option value="pre-orders">Pre-orders</option></select></label></div><label id="new-dispatch" hidden>Expected dispatch date<input type="date" name="preorderDispatch"><small>Leave blank to keep pre-orders closed.</small></label><details open class="card-fields"><summary>Collector details</summary><div class="cols">
   <label>Set<select name="set"></select></label><label>Era / series<select name="series"></select></label>

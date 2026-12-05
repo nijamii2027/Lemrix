@@ -5,7 +5,7 @@ window.LemrixTaxonomy = (() => {
     set: ['set', 120],
     series: ['era / series', 100],
     grader: ['grading company', 24, ['PSA', 'CGC', 'BGS', 'ARK']],
-    language: ['language', 40, ['English', 'Japanese', 'Korean', 'Chinese', 'Other']],
+    language: ['language', 40, ['English', 'Japanese', 'Korean', 'Chinese', 'Chinese (Simplified)', 'Chinese (Traditional)', 'Thai', 'Indonesian', 'French', 'German', 'Italian', 'Spanish', 'Portuguese', 'Latin American Spanish', 'Dutch', 'Russian', 'Polish', 'Other']],
     itemCondition: ['item condition', 80, ['Near mint', 'Lightly played', 'Moderately played', 'Heavily played', 'Damaged', 'Sealed']]
   };
   const normalize = value => String(value || '').normalize('NFKC').trim().toLowerCase();

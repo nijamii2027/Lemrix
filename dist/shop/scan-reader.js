@@ -105,7 +105,7 @@
     const labelGrade=gradeWords.test(header);
     const isSlab=Boolean(grader || hints.qrCertificate || (hints.redLabel && (labelGrade || /\b(?:19|20)\d{2}\b/.test(header))) ||
       (labelGrade && /(?:#\d{1,4}|\b\d{8,10}\b)/.test(header)));
-    const lang=languageOf(front)||languageOf(header);
+    const lang=hints.language||languageOf(front)||languageOf(header);
     if(lang)fields.language=lang;
     const frontNumber=collector(front,isSlab), headerNumber=collector(header,isSlab);
     const number=isSlab?(headerNumber||frontNumber):(frontNumber||headerNumber);
@@ -253,6 +253,7 @@
     }
     const match=candidates[0];
     f.name=match.name;f.language=match.language;f.set=match.entry.name;f.series=match.entry.series;
+    result.matched=true;
     return result;
   }
 
@@ -266,17 +267,17 @@
     }));
     return scripts.get(file);
   }
-  let engine,engineTask,generation=0,idleTimer,activeAbort,reportProgress;
-  async function worker() {
+  let engine,engineTask,engineMode='',generation=0,idleTimer,activeAbort,reportProgress;
+  async function worker(mode) {
     if(!engineTask){
-      const token=generation;
+      const token=generation;engineMode=mode.key;
       engineTask=(async()=>{
         await loadScript('tesseract.min.js');
         if(token!==generation)throw Error('Capture changed.');
         reportProgress?.('Loading photo recognition for the first scan…');
-        const w=await Tesseract.createWorker('eng+jpn',1,{
+        const w=await Tesseract.createWorker(mode.ocr,1,{
           workerPath:new URL('worker.min.js',assets).href,workerBlobURL:false,
-          corePath:new URL('tesseract-core-lstm.js',assets).href,langPath:assets.href,
+          corePath:new URL('tesseract-core-lstm.js',assets).href,langPath:mode.local?assets.href:mode.langPath,
           cacheMethod:'none',errorHandler:()=>{}
         });
         if(token!==generation){await w.terminate();throw Error('Capture changed.');}
@@ -290,7 +291,7 @@
   function release() {
     clearTimeout(idleTimer);generation++;
     if(engine)engine.terminate().catch(()=>{});
-    engine=null;engineTask=null;
+    engine=null;engineTask=null;engineMode='';
   }
   function cancel() {
     activeAbort?.();activeAbort=null;release();
@@ -335,11 +336,11 @@
     const pixels=head.getContext('2d').getImageData(0,0,head.width,head.height);
     return certificateFromQR(window.jsQR(pixels.data,pixels.width,pixels.height,{inversionAttempts:'dontInvert'})?.data);
   }
-  async function scan(front,back,token,onProgress){
+  async function scan(front,back,token,onProgress,mode){
     const label=redLabel(front);
     const ensureCurrent=()=>{if(token!==generation)throw Error('Capture changed.');};
     const qrTask=detectQR(back).catch(()=>undefined);
-    const w=await worker();
+    const w=await worker(mode);
     ensureCurrent();
     onProgress('Reading the front photo…');
     let header='',body='',rear='',grade;
@@ -369,9 +370,15 @@
     }
     if(back){onProgress('Checking the back photo…');rear=await readPatch(patch(back,0,0,1,.24,1100),'11');}
     const qrCertificate=await qrTask;
-    const result=parseText(header+'\n'+body,rear,{header,grade,redLabel:Boolean(label),qrCertificate});
+    const language=window.LemrixReference?.languages[mode.key]?.[0];
+    const result=parseText(header+'\n'+body,rear,{header,grade,redLabel:Boolean(label),qrCertificate,language});
     onProgress('Matching the card and set…');
-    try { await matchPrinting(result); } catch {if(result.fields.category==='Singles')uncertain(result,'The card database could not be loaded. Choose the set manually.');}
+    if(mode.local)try { await matchPrinting(result); } catch {if(result.fields.category==='Singles')uncertain(result,'The local card database could not be loaded.');}
+    ensureCurrent();
+    if(!result.matched && window.LemrixReference && !['Packs','Accessories'].includes(result.fields.category)){
+      onProgress('Checking the extended card catalogue…');
+      try {await window.LemrixReference.lookup(result,{catalog:mode.key,header,body});}catch{}
+    }
     ensureCurrent();
     if(!Object.keys(result.fields).length)result.warning='No clear label was found. Retake the photo or enter its details.';
     return result;
@@ -379,14 +386,16 @@
   async function read(front,back,options={}) {
     if(!front?.width || !front.height)return {fields:{},text:'',warning:'Capture the front first.'};
     if(activeAbort)cancel();
+    const mode=window.LemrixReference?.mode(options.catalog)||{key:'auto',ocr:'eng+jpn',local:true};
+    if(engineMode && engineMode!==mode.key)release();
     clearTimeout(idleTimer);
     const token=generation;
     const onProgress=message=>{if(token===generation && typeof options.onProgress==='function')options.onProgress(message);};
     reportProgress=onProgress;
     let timeout;
     const interrupted=new Promise((_,reject)=>{activeAbort=()=>reject(Error('Capture changed.'));});
-    const limit=new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Scanning took too long.')),55000);});
-    try { return await Promise.race([scan(front,back,token,onProgress),limit,interrupted]); }
+    const limit=new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Scanning took too long.')),80000);});
+    try { return await Promise.race([scan(front,back,token,onProgress,mode),limit,interrupted]); }
     catch(error) {
       if(token!==generation)return {fields:{},text:'',cancelled:true};
       release();

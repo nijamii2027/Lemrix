@@ -179,3 +179,6 @@ html[data-motion="reduced"] .catalogue-add,html[data-motion="reduced"] .catalogu
 .listing-grade-review[hidden]{display:none}
 .listing-grade-review p{margin:0;font:inherit;color:inherit}
 .listing-grade-review .grade-title-fix{justify-self:start;min-height:34px;padding:4px 0;border:0;background:transparent;color:var(--navy);font:700 .78rem/1.4 DM,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px}
+
+/* Extended scanner: simple language selection and a single reference preview. */
+#scan-matches{padding:12px;border:1px solid var(--line,#ddd);border-radius:12px;display:grid;gap:10px;background:#fafafa}#scan-matches[hidden],#scan-language-wrap[hidden],#scan-reference-credit[hidden],#scan-reference-image[hidden]{display:none!important}#scan-match-choice{width:100%;min-width:0}.scan-reference{display:flex;align-items:center;gap:12px}.scan-reference img{width:76px;height:auto;border-radius:5px;object-fit:contain;flex:none}#scan-match-help,#scan-reference-credit,#scan-language-wrap small{font-size:.75rem;line-height:1.4;color:#62636d}#scan-reference-credit a{text-decoration:underline}#scan-language-wrap{margin:6px 0}

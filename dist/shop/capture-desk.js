@@ -9,6 +9,10 @@ window.LemrixCapture = function createDesk(form) {
   const directory=()=>window.LemrixSets||[];
   let kindWasSet=false,categoryWasSet=false,cameraGeneration=0,correction,previewing=false,shutterBusy=false;
   let item,copy=0,side='front',epoch=0,scanEpoch=0,loading=0,stream,cleanup,changed,scanTimer,scanning=false,hasScanned=false;
+  let candidates=[],candidateVersion=0,candidateCategory='Singles';
+  function hideMatches(){candidates=[];id('scan-matches').hidden=true;id('scan-reference-image').hidden=true;id('scan-reference-image').removeAttribute('src');}
+  function showReference(){const candidate=candidates[Number(id('scan-match-choice').value)];const image=id('scan-reference-image');image.hidden=!candidate?.image;if(candidate?.image)image.setAttribute('src',candidate.image);else image.removeAttribute('src');}
+  function showMatches(list,version,category){hideMatches();if(!list?.length)return;candidates=list;candidateVersion=version;candidateCategory=category||'Singles';const select=id('scan-match-choice');select.replaceChildren(...list.map((c,i)=>new Option([c.name,c.number,c.set,c.language,c.year].filter(Boolean).join(' · '),String(i))));select.value='0';id('scan-matches').hidden=false;showReference();}
   function tell(value){id('capture-hint').textContent=value;}
   function paintScan(){
     const button=id('read-label');
@@ -18,7 +22,7 @@ window.LemrixCapture = function createDesk(form) {
     button.setAttribute('aria-busy',String(scanning));
   }
   function cancelScan(){
-    scanEpoch++;clearTimeout(scanTimer);scanTimer=null;scanning=false;
+    scanEpoch++;clearTimeout(scanTimer);scanTimer=null;scanning=false;hideMatches();
     window.LemrixScan?.cancel();paintScan();
   }
   function clearSuggestions(){
@@ -52,6 +56,7 @@ window.LemrixCapture = function createDesk(form) {
     }
     for(const n of names.filter(name=>!window.LemrixTaxonomy.has(name)))field(n).value=row?.card?.[n] || (n==='productType'? (row?.category==='Slabs'?'slab':row?.category==='Packs'?'pack':row?.category==='Accessories'?'accessory':'card'):'');
     if(!row)field('quantity').value='1';
+    id('scan-language-wrap').hidden=!!row;id('scan-reference-credit').hidden=!!row;id('scan-language').value='auto';
     const select=id('capture-copy');
     select.replaceChildren(...(row?.copies||[]).map((c,i)=>new Option('Copy '+String.fromCharCode(65+i)+' · '+c.condition,i)));
     if(row?.copies)select.value=String(copy);
@@ -183,7 +188,7 @@ window.LemrixCapture = function createDesk(form) {
     const front=entries.get(key('front')),back=entries.get(key('back'));
     if(item || !front?.prepared || incoming.size)return;
     clearTimeout(scanTimer);scanTimer=null;
-    const version=++scanEpoch,copyAt=copy,at=epoch;
+    hideMatches();const version=++scanEpoch,copyAt=copy,at=epoch;
     scanning=true;paintScan();
     const isCurrent=()=>version===scanEpoch && at===epoch && copy===copyAt &&
       front===entries.get(key('front')) && back===entries.get(key('back'));
@@ -193,7 +198,7 @@ window.LemrixCapture = function createDesk(form) {
       tell('Reading the photo… You can keep editing; your changes will be kept.');
       const photos=await Promise.all([object(front),object(back)]);
       if(!isCurrent())return;
-      const result=await window.LemrixScan.read(...photos,{onProgress:message=>{
+      const result=await window.LemrixScan.read(...photos,{catalog:id('scan-language').value,onProgress:message=>{
         if(isCurrent())tell(message+' Your edits are kept.');
       }});
       if(!isCurrent())return;
@@ -211,6 +216,7 @@ window.LemrixCapture = function createDesk(form) {
         }
       }
       const {accepted,preserved}=applySuggestions(result.fields,before);
+      showMatches(result.candidates,version,result.fields.category);
       if(accepted.length)changed();
       const conflict=window.LemrixListingGradeConflict?.(field('name').value,
         Object.fromEntries(names.map(n=>[n,field(n).value])));
@@ -261,6 +267,9 @@ window.LemrixCapture = function createDesk(form) {
   id('desk-crop').onchange=e=>{const entry=entries.get(key(side));if(entry){entry.crop=e.target.checked;previewing=false;paint();refreshPhoto(entry);}};
   id('desk-balance').onchange=e=>{const entry=entries.get(key(side));if(entry){entry.balance=e.target.checked;refreshPhoto(entry);}};
   id('desk-rotate').onclick=()=>{const entry=entries.get(key(side));if(entry){cancelScan();entry.rotation=(entry.rotation+1)%4;refreshPhoto(entry).then(readLabel);}};
+  id('scan-language').onchange=()=>{cancelScan();if(!item&&entries.get(key('front'))?.prepared)readLabel();};
+  id('scan-match-choice').onchange=showReference;
+  id('scan-match-use').onclick=()=>{if(item||scanning||candidateVersion!==scanEpoch)return;const candidate=candidates[Number(id('scan-match-choice').value)];if(!candidate)return;const fields=window.LemrixReference.fieldsFor(candidate,candidateCategory);const before=Object.fromEntries(['name','description','category','format',...names].map(n=>[n,field(n).value]));const {accepted,preserved}=applySuggestions(fields,before);hideMatches();if(accepted.length)changed();tell('Reference printing selected. Review the details and set your price.'+(preserved.length?' Your typed details were kept.':''));form.dispatchEvent(new CustomEvent('lemrix:autofill',{bubbles:true,detail:{fields,accepted}}));};
   id('read-label').onclick=()=>{
     if(scanning){cancelScan();tell('Autofill stopped. You can enter the details or try again.');}
     else readLabel();
