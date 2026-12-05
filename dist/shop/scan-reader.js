@@ -144,7 +144,8 @@
     }else if(/\b(?:binder|deck sleeves|card sleeves|deck box)\b/i.test(front)) {
       fields.category='Accessories';fields.format=titleCase(front.match(/\b(?:binder|deck sleeves|card sleeves|deck box)\b/i)[0].toUpperCase());fields.productType='accessory';
     }
-    const namespace=namespaceOf(number);
+    const guessedNamespace=namespaceOf(number);
+    const namespace=guessedNamespace&&(!hints.language||hints.language===guessedNamespace.language)?guessedNamespace:null;
     const set=namespace?directory().find(s=>s.id===namespace.id&&s.language===namespace.language):
       isSlab||fields.category==='Packs'?findSet(isSlab?header:front,lang):
       fields.category==='Singles'?explicitSetCode(front,lang,number):null;

@@ -14,8 +14,8 @@ window.LemrixReference=(()=>{
     dutch:['Dutch','nl','nld'],russian:['Russian','ru','rus'],polish:['Polish','pl','pol']
   });
   const cache=new Map();
-  const norm=v=>String(v||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/([\p{L}\p{N}])(vmax|vstar|ex|gx)(?= |$)/gu,'$1 $2');
+  const norm=v=>String(v||'').normalize('NFKC').replace(/[\u00c0-\u024f]/g,c=>c.normalize('NFD').replace(/\p{M}/gu,'')).toLowerCase()
+    .replace(/[^\p{L}\p{N}\p{M}]+/gu,' ').trim().replace(/([\p{L}\p{N}])(vmax|vstar|ex|gx)(?= |$)/gu,'$1 $2');
   const compact=v=>norm(v).replace(/\s+/g,'');
   const nkey=v=>String(v||'').normalize('NFKC').toUpperCase().replace(/^NO\.?\s*/,'')
     .replace(/\s+/g,'').replace(/／/g,'/').replace(/(^|\/|[A-Z])0+(?=\d)/g,'$1');
@@ -93,7 +93,10 @@ window.LemrixReference=(()=>{
       if(number&&!match.match)continue;
       if(!nameMatch&&!number)continue;
       const code=String(set.printedCode||'');
-      const codeMatch=code.length>=2&&(' '+norm(body)+' ').includes(' '+norm(code)+' ');
+      const codeMatch=!!number && code.length>=2 && String(body||'').split('\n').some(line=>{
+        const l=norm(line), n=norm(number.split('/')[0]);
+        return (' '+l+' ').includes(' '+norm(code)+' ') && n && (' '+l+' ').includes(' '+n+' ');
+      });
       if(!nameMatch&&!codeMatch&&!match.exact)continue;
       found.push({...asCandidate(row,set,data.language),named:nameMatch,exact:match.exact,codeMatch,
         rank:(match.exact?60:match.match?25:0)+(nameMatch?40+Math.min(20,norm(row.name).length):0)+(codeMatch?25:0)});
@@ -114,7 +117,10 @@ window.LemrixReference=(()=>{
     if(['Packs','Accessories'].includes(result.fields.category))return result;
     const selected=options(catalog,result.fields.language,header);
     const loaded=await Promise.allSettled(selected.map(load));
-    const matches=loaded.flatMap(x=>x.status==='fulfilled'?searchLoaded(x.value,result.fields,header,body):[]);
+    let matches=loaded.flatMap(x=>x.status==='fulfilled'?searchLoaded(x.value,result.fields,header,body):[]);
+    // A misread collector number should still allow the owner to find the title.
+    const nameOnly=!matches.length&&!!result.fields.cardNumber;
+    if(nameOnly)matches=loaded.flatMap(x=>x.status==='fulfilled'?searchLoaded(x.value,{...result.fields,cardNumber:''},header,body):[]);
     const dedup=new Map();
     for(const m of matches.sort((a,b)=>b.rank-a.rank))if(!dedup.has(m.key))dedup.set(m.key,m);
     const rows=[...dedup.values()];
@@ -123,14 +129,16 @@ window.LemrixReference=(()=>{
       return result;
     }
     // Never infer an exact printing from just a title or a number.
-    const exact=rows.length===1&&rows[0].named&&(rows[0].exact||rows[0].codeMatch)&&loaded.every(x=>x.status==='fulfilled');
+    const exact=!nameOnly&&!!result.fields.cardNumber&&rows.length===1&&rows[0].named&&(rows[0].exact||rows[0].codeMatch)&&loaded.every(x=>x.status==='fulfilled');
     if(exact){
       Object.assign(result.fields,fieldsFor(rows[0],result.fields.category));
       result.warning='Matched in the extended card database. Check the printing against your photo.';
       result.unresolved=[];result.matched=true;
     }else{
       result.candidates=rows.slice(0,30);
-      result.warning='Found '+rows.length+' possible '+(rows.length===1?'printing':'printings')+'. Select the matching reference card or enter its details manually.';
+      result.unresolved=['name','set','series','year'];
+      if(result.fields.category!=='Slabs'){delete result.fields.name;delete result.fields.set;delete result.fields.series;delete result.fields.year;}
+      result.warning=(nameOnly?'Collector number was unclear. ':'')+'Found '+rows.length+' possible '+(rows.length===1?'printing':'printings')+(rows.length>30?' (showing the first 30)':'')+'. Select the matching reference card or enter its details manually.';
     }
     return result;
   }
